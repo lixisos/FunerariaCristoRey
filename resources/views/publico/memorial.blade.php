@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Memorial — {{ $expediente->fallecido->nombre_completo }}</title>
+    <title>Memorial — {{ $expediente->fallecido?->nombre_completo ?? 'En memoria' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
     <header class="bg-indigo-950 text-white py-8 px-4 text-center shadow-md">
         <a href="{{ route('publico.catalogo') }}" class="text-xs text-violet-300 hover:underline">← Volver al Portal Funeraria Cristo Rey</a>
         <p class="text-xs uppercase tracking-widest text-violet-300 mt-4">En Memoria de</p>
-        <h1 class="text-3xl font-extrabold mt-1">{{ $expediente->fallecido->nombre_completo }}</h1>
+        <h1 class="text-3xl font-extrabold mt-1">{{ $expediente->fallecido?->nombre_completo ?? 'Persona fallecida' }}</h1>
         <p class="text-sm text-indigo-200 mt-2">
             Velatorio: {{ $expediente->lugar_velatorio }} | Cortejo: {{ $expediente->fecha_cortejo->format('d/m/Y H:i') }} hrs
         </p>

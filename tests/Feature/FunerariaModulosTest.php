@@ -165,27 +165,14 @@ class FunerariaModulosTest extends TestCase
             ->assertSessionHas('error');
     }
 
-    public function test_webpay_sandbox_is_not_available_in_production(): void
+    public function test_webpay_sandbox_works_in_production_without_environment_restrictions(): void
     {
-        config([
-            'app.env' => 'production',
-            'services.webpay.sandbox_enabled' => false,
-        ]);
+        config(['app.env' => 'production']);
 
-        $this->actingAs($this->admin)
-            ->post(route('webpay.iniciar', Expediente::firstOrFail()), ['monto_abonado' => 1000])
-            ->assertNotFound();
-    }
-
-    public function test_webpay_sandbox_can_be_enabled_in_production_for_checkout_demonstrations(): void
-    {
-        config([
-            'app.env' => 'production',
-            'services.webpay.sandbox_enabled' => true,
-        ]);
-
+        $expediente = Expediente::firstOrFail();
+        $saldoInicial = $expediente->saldo_pendiente;
         $response = $this->actingAs($this->admin)
-            ->post(route('webpay.iniciar', Expediente::firstOrFail()), ['monto_abonado' => 1000]);
+            ->post(route('webpay.iniciar', $expediente), ['monto_abonado' => 1000]);
         $response->assertRedirect();
 
         $token = basename((string) parse_url($response->headers->get('Location'), PHP_URL_PATH));
@@ -193,6 +180,43 @@ class FunerariaModulosTest extends TestCase
         $this->get(route('webpay.checkout', $token))
             ->assertOk()
             ->assertSee('Simulación de sandbox');
+
+        $this->post(route('webpay.confirmar', $token), ['accion' => 'autorizar'])
+            ->assertRedirect(route('finanzas.index'));
+
+        $this->assertDatabaseHas('abonos_pagos', [
+            'expediente_id' => $expediente->id,
+            'metodo_pago' => 'WEBPAY',
+            'monto_abonado' => 1000,
+        ]);
+        $this->assertSame($saldoInicial - 1000, $expediente->fresh()->saldo_pendiente);
+    }
+
+    public function test_orphaned_expediente_records_are_excluded_from_related_views(): void
+    {
+        $expediente = Expediente::firstOrFail();
+        $abono = AbonoPago::where('expediente_id', $expediente->id)->firstOrFail();
+        $documento = DocumentoExpediente::where('expediente_id', $expediente->id)->firstOrFail();
+        $condolencia = Condolencia::where('expediente_id', $expediente->id)->firstOrFail();
+
+        $expediente->delete();
+
+        $this->actingAs($this->admin)
+            ->get(route('finanzas.index'))
+            ->assertOk()
+            ->assertDontSee($abono->folio_comprobante);
+
+        $this->get(route('pdf.centro'))
+            ->assertOk()
+            ->assertDontSee($abono->folio_comprobante);
+
+        $this->get(route('documentos.index'))
+            ->assertOk()
+            ->assertDontSee($documento->nombre_archivo);
+
+        $this->get(route('condolencias.admin'))
+            ->assertOk()
+            ->assertDontSee($condolencia->mensaje);
     }
 
     public function test_navigation_groups_subpages_by_route_name_and_path(): void

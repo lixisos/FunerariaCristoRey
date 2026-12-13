@@ -33,7 +33,7 @@
             @forelse($alertasSeremi as $a)
                 <div class="p-3 rounded-xl bg-rose-50 text-xs flex justify-between items-center gap-2">
                     <div>
-                        <span class="font-bold text-rose-950 block">{{ $a->folio }} — {{ $a->fallecido->nombre_completo }}</span>
+                        <span class="font-bold text-rose-950 block">{{ $a->folio }} — {{ $a->fallecido?->nombre_completo ?? '-' }}</span>
                         <span class="text-rose-700">Vence: {{ $a->limite_legal_seremi_at->format('d/m/Y H:i') }}</span>
                     </div>
                     <a href="{{ route('expedientes.show', $a) }}" class="px-3 py-1.5 bg-rose-600 text-white font-bold rounded-lg shrink-0">Revisar →</a>
@@ -52,8 +52,8 @@
             @forelse($serviciosProximos as $sp)
                 <div class="p-3 rounded-xl bg-indigo-50 text-xs flex justify-between items-center gap-2">
                     <div>
-                        <span class="font-bold text-indigo-950 block">{{ $sp->fecha_cortejo->format('d/m H:i') }} — {{ $sp->fallecido->nombre_completo }}</span>
-                        <span class="text-slate-600">Destino: {{ $sp->cementerio_destino }} • Carroza: {{ $sp->vehiculo->patente ?? 'Pendiente' }}</span>
+                        <span class="font-bold text-indigo-950 block">{{ $sp->fecha_cortejo->format('d/m H:i') }} — {{ $sp->fallecido?->nombre_completo ?? '-' }}</span>
+                        <span class="text-slate-600">Destino: {{ $sp->cementerio_destino }} • Carroza: {{ $sp->vehiculo?->patente ?? 'Pendiente' }}</span>
                     </div>
                     <a href="{{ route('expedientes.show', $sp) }}" class="px-3 py-1.5 bg-[#34287d] text-white font-bold rounded-lg shrink-0">Ficha →</a>
                 </div>
@@ -68,7 +68,7 @@
             @forelse($sinFlotaAsignada as $sf)
                 <div class="p-3 rounded-xl bg-amber-50 text-xs flex justify-between items-center gap-2">
                     <div>
-                        <span class="font-bold text-amber-950 block">{{ $sf->folio }} — {{ $sf->fallecido->nombre_completo }}</span>
+                        <span class="font-bold text-amber-950 block">{{ $sf->folio }} — {{ $sf->fallecido?->nombre_completo ?? '-' }}</span>
                         <span class="text-amber-800">Cortejo: {{ $sf->fecha_cortejo->format('d/m/Y H:i') }}</span>
                     </div>
                     <a href="{{ route('vehiculos.index') }}" class="px-3 py-1.5 bg-amber-600 text-white font-bold rounded-lg shrink-0">Asignar flota →</a>
@@ -96,12 +96,13 @@
             <h3 class="font-bold text-sm text-emerald-950">💲 Cobranzas Vencidas (&ge; 10 días)</h3>
             @forelse($alertasCobranza as $c)
                 @php
-                    $tel = preg_replace('/[^0-9]/', '', $c->cliente->telefono ?? '');
-                    $msg = urlencode("Estimado/a {$c->cliente->nombre_completo}, le saludamos de Funeraria Cristo Rey respecto al saldo pendiente de $" . number_format($c->saldo_pendiente, 0, ',', '.') . " del servicio {$c->folio}.");
+                    $nombreCliente = $c->cliente?->nombre_completo ?? 'Cliente';
+                    $tel = preg_replace('/[^0-9]/', '', $c->cliente?->telefono ?? '');
+                    $msg = urlencode("Estimado/a {$nombreCliente}, le saludamos de Funeraria Cristo Rey respecto al saldo pendiente de $" . number_format($c->saldo_pendiente, 0, ',', '.') . " del servicio {$c->folio}.");
                 @endphp
                 <div class="p-3 rounded-xl bg-emerald-50 text-xs flex justify-between items-center gap-2">
                     <div>
-                        <span class="font-bold text-slate-900 block">{{ $c->folio }} — {{ $c->cliente->nombre_completo }}</span>
+                        <span class="font-bold text-slate-900 block">{{ $c->folio }} — {{ $c->cliente?->nombre_completo ?? 'Cliente' }}</span>
                         <span class="text-rose-700 font-bold">Saldo: ${{ number_format($c->saldo_pendiente, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex gap-1.5 shrink-0">
@@ -125,7 +126,7 @@
                     <strong>{{ $p->name }}</strong> ({{ \App\Support\Etiquetas::texto($p->tipo_ausencia) }}
                     @if($p->ausencia_hasta) hasta {{ $p->ausencia_hasta->format('d/m/Y') }} @endif)
                     @if($p->delegadoA)
-                        — Permisos delegados a <strong>{{ $p->delegadoA->name }}</strong>
+                        — Permisos delegados a <strong>{{ $p->delegadoA?->name ?? 'Sin asignar' }}</strong>
                     @endif
                 </div>
             @empty

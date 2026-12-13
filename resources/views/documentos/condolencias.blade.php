@@ -19,7 +19,7 @@
                 @foreach($expedientes as $exp)
                     <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 text-xs">
                         <div>
-                            <span class="font-bold text-indigo-950 block">{{ $exp->fallecido->nombre_completo }}</span>
+                            <span class="font-bold text-indigo-950 block">{{ $exp->fallecido?->nombre_completo ?? '-' }}</span>
                             <span class="text-slate-500">{{ $exp->folio }} • {{ $exp->condolencias_aprobadas_count }} aprobada(s)</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -42,7 +42,7 @@
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los servicios</option>
                 @foreach($expedientes as $exp)
-                    <option value="{{ $exp->id }}" {{ request('expediente_id') == $exp->id ? 'selected' : '' }}>{{ $exp->folio }} — {{ $exp->fallecido->nombre_completo }}</option>
+                    <option value="{{ $exp->id }}" {{ request('expediente_id') == $exp->id ? 'selected' : '' }}>{{ $exp->folio }} — {{ $exp->fallecido?->nombre_completo ?? '-' }}</option>
                 @endforeach
             </select>
 
@@ -76,8 +76,8 @@
                     @forelse($condolencias as $c)
                         <tr>
                             <td class="px-4 py-3">
-                                <span class="font-bold text-indigo-950 block">{{ $c->expediente->fallecido->nombre_completo ?? 'N/A' }}</span>
-                                <span class="text-slate-400">{{ $c->expediente->folio ?? '' }}</span>
+                                <span class="font-bold text-indigo-950 block">{{ $c->expediente?->fallecido?->nombre_completo ?? 'N/A' }}</span>
+                                <span class="text-slate-400">{{ $c->expediente?->folio ?? '' }}</span>
                             </td>
                             <td class="px-4 py-3">{{ $c->nombre_remitente }} ({{ $c->relacion }})</td>
                             <td class="px-4 py-3 text-slate-600 max-w-md">{{ $c->mensaje }}</td>
@@ -135,7 +135,7 @@
                         <select name="expediente_id" required class="w-full mt-1 rounded-xl border-slate-300">
                             <option value="">Seleccione un servicio...</option>
                             @foreach($expedientes as $exp)
-                                <option value="{{ $exp->id }}">{{ $exp->folio }} — {{ $exp->fallecido->nombre_completo }}</option>
+                                <option value="{{ $exp->id }}">{{ $exp->folio }} — {{ $exp->fallecido?->nombre_completo ?? '-' }}</option>
                             @endforeach
                         </select>
                     </div>

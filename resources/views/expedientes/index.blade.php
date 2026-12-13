@@ -288,12 +288,12 @@
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-violet-100 text-violet-800">{{ \App\Support\Etiquetas::texto($exp->estado_expediente) }}</span>
                         </td>
                         <td class="px-4 py-3">
-                            <p class="font-bold text-slate-900">{{ $exp->fallecido->nombre_completo }}</p>
-                            <p class="text-xs text-slate-500">Contratante: {{ $exp->cliente->nombre_completo }} ({{ $exp->cliente->rut }})</p>
+                            <p class="font-bold text-slate-900">{{ $exp->fallecido?->nombre_completo ?? '-' }}</p>
+                            <p class="text-xs text-slate-500">Contratante: {{ $exp->cliente?->nombre_completo ?? '-' }} ({{ $exp->cliente?->rut ?? '-' }})</p>
                         </td>
                         <td class="px-4 py-3 text-xs">
-                            <p class="font-semibold">{{ $exp->urna->modelo }}</p>
-                            <p class="text-slate-500">Carroza: {{ $exp->vehiculo->patente ?? 'Pendiente' }} | Cortejo: {{ $exp->fecha_cortejo->format('d/m H:i') }}</p>
+                            <p class="font-semibold">{{ $exp->urna?->modelo ?? '-' }}</p>
+                            <p class="text-slate-500">Carroza: {{ $exp->vehiculo?->patente ?? 'Pendiente' }} | Cortejo: {{ $exp->fecha_cortejo?->format('d/m H:i') ?? '-' }}</p>
                         </td>
                         <td class="px-4 py-3 text-xs">
                             @if($esCritico)

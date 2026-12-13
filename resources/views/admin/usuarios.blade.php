@@ -53,7 +53,7 @@
                                 <span class="font-bold text-indigo-950 block">{{ $u->name }}</span>
                                 <span class="text-slate-500">{{ $u->rut }} • {{ $u->email }}</span>
                                 <span class="mt-1 inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-900 font-bold text-[11px]">
-                                    {{ $u->rol->nombre ?? 'Sin Rol' }}
+                                    {{ $u->rol?->nombre ?? 'Sin Rol' }}
                                 </span>
                             </td>
                             <td class="px-4 py-3">

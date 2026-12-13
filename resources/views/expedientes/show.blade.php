@@ -2,8 +2,8 @@
     <x-slot name="header">
         <div x-data="{ openEdit: false }" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h2 class="font-bold text-xl text-indigo-950">Expediente {{ $expediente->folio }} — {{ $expediente->fallecido->nombre_completo }}</h2>
-                <p class="text-xs text-slate-500">Contratante: {{ $expediente->cliente->nombre_completo }} ({{ $expediente->cliente->rut }})</p>
+                <h2 class="font-bold text-xl text-indigo-950">Expediente {{ $expediente->folio }} — {{ $expediente->fallecido?->nombre_completo ?? '-' }}</h2>
+                <p class="text-xs text-slate-500">Contratante: {{ $expediente->cliente?->nombre_completo ?? '-' }} ({{ $expediente->cliente?->rut ?? '-' }})</p>
             </div>
             <div class="flex flex-wrap gap-2">
                 @if(Auth::user()->tieneRol(['admin', 'coordinador']))
@@ -158,11 +158,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
                     <div>
                         <p class="text-xs text-slate-500">Urna Asignada</p>
-                        <p class="font-bold">{{ $expediente->urna->modelo }} ({{ $expediente->urna->largo_cm }}×{{ $expediente->urna->ancho_cm }}×{{ $expediente->urna->alto_cm }} cm)</p>
+                        <p class="font-bold">{{ $expediente->urna?->modelo ?? '-' }} ({{ $expediente->urna?->largo_cm ?? '-' }}×{{ $expediente->urna?->ancho_cm ?? '-' }}×{{ $expediente->urna?->alto_cm ?? '-' }} cm)</p>
                     </div>
                     <div>
                         <p class="text-xs text-slate-500">Carroza y Personal Asignado</p>
-                        <p class="font-bold">{{ $expediente->vehiculo->patente ?? 'Sin asignar' }} — Chofer: {{ $expediente->chofer->name ?? 'Pendiente' }} | Ayudante: {{ $expediente->ayudante->name ?? 'N/A' }}</p>
+                        <p class="font-bold">{{ $expediente->vehiculo?->patente ?? 'Sin asignar' }} — Chofer: {{ $expediente->chofer?->name ?? 'Pendiente' }} | Ayudante: {{ $expediente->ayudante?->name ?? 'N/A' }}</p>
                     </div>
                     <div>
                         <p class="text-xs text-slate-500">Velatorio</p>
@@ -218,7 +218,7 @@
                     @forelse($historialCambios as $cambio)
                         <div class="py-3 text-xs space-y-1">
                             <div class="flex justify-between">
-                                <span class="font-bold text-slate-800">{{ $cambio->usuario->name ?? 'Sistema inicial' }} — {{ $cambio->etiquetaAccion() }}</span>
+                                <span class="font-bold text-slate-800">{{ $cambio->usuario?->name ?? 'Sistema inicial' }} — {{ $cambio->etiquetaAccion() }}</span>
                                 <span class="text-slate-400">{{ $cambio->created_at->format('d/m/Y H:i') }}</span>
                             </div>
                             @if($cambio->valores_anteriores_json && $cambio->valores_nuevos_json)
@@ -248,7 +248,7 @@
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
                     <span class="text-slate-500">Convenio:</span>
-                    <span class="font-semibold text-right">{{ $expediente->convenio->nombre ?? 'Particular' }}</span>
+                    <span class="font-semibold text-right">{{ $expediente->convenio?->nombre ?? 'Particular' }}</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-slate-500">Valor Total Servicio:</span>

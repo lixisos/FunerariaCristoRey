@@ -196,7 +196,7 @@
                         <div class="space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">PLAZO SEREMI 48 HRS</span>
-                                <span class="font-bold text-rose-950">{{ $alertaS->folio }} — {{ $alertaS->fallecido->nombre_completo }}</span>
+                                <span class="font-bold text-rose-950">{{ $alertaS->folio }} — {{ $alertaS->fallecido?->nombre_completo ?? '-' }}</span>
                             </div>
                             <p class="text-[11px] text-rose-800">
                                 Vence: <strong>{{ $alertaS->limite_legal_seremi_at->format('d/m/Y H:i') }} hrs</strong> · Documentos cargados: <strong>{{ $alertaS->documentos_count }}</strong>
@@ -213,7 +213,7 @@
                         <div class="space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold">TRÁMITE SML / FISCALÍA</span>
-                                <span class="font-bold text-amber-950">{{ $alertaSml->folio }} — {{ $alertaSml->fallecido->nombre_completo }}</span>
+                                <span class="font-bold text-amber-950">{{ $alertaSml->folio }} — {{ $alertaSml->fallecido?->nombre_completo ?? '-' }}</span>
                             </div>
                             <p class="text-[11px] text-amber-900">
                                 Caso con intervención Servicio Médico Legal pendiente de registrar N° de Oficio de Fiscalía.
@@ -268,7 +268,7 @@
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
                             <div class="flex items-center justify-between">
                                 <a href="{{ route('expedientes.show', $agenda) }}" class="font-bold text-indigo-950 hover:underline">
-                                    {{ $agenda->folio }} · {{ $agenda->fallecido->nombre_completo }}
+                                    {{ $agenda->folio }} · {{ $agenda->fallecido?->nombre_completo ?? '-' }}
                                 </a>
                                 <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">
                                     {{ \App\Support\Etiquetas::texto($agenda->estado_expediente) }}
@@ -278,8 +278,8 @@
                                 <strong>Cortejo:</strong> {{ $agenda->fecha_cortejo->format('d/m H:i') }} hrs → {{ $agenda->cementerio_destino }}
                             </p>
                             <p class="text-[11px] text-slate-500">
-                                🚐 {{ $agenda->vehiculo ? $agenda->vehiculo->patente : 'Sin vehículo' }} ·
-                                👤 Chofer: <strong>{{ $agenda->chofer->name ?? 'Pendiente asignar' }}</strong>
+                                🚐 {{ $agenda->vehiculo?->patente ?? 'Sin vehículo' }} ·
+                                👤 Chofer: <strong>{{ $agenda->chofer?->name ?? 'Pendiente asignar' }}</strong>
                             </p>
                         </div>
                     @empty
@@ -372,7 +372,7 @@
                         <tr>
                             <td class="py-2.5">
                                 <a href="{{ route('expedientes.show', $srv) }}" class="font-bold text-indigo-900 hover:underline block">{{ $srv->folio }}</a>
-                                <span class="text-[11px] text-slate-600">{{ Str::limit($srv->fallecido->nombre_completo, 22) }}</span>
+                                <span class="text-[11px] text-slate-600">{{ Str::limit($srv->fallecido?->nombre_completo ?? '-', 22) }}</span>
                             </td>
                             <td class="py-2.5 font-semibold text-slate-800">
                                 ${{ number_format($srv->valor_total_servicio, 0, ',', '.') }}
@@ -411,7 +411,7 @@
                         <tr>
                             <td class="py-2.5">
                                 <a href="{{ route('expedientes.show', $cob) }}" class="font-bold text-slate-800 hover:underline block">{{ $cob->folio }}</a>
-                                <span class="text-[11px] text-slate-500">{{ Str::limit($cob->cliente->nombre_completo, 20) }}</span>
+                                <span class="text-[11px] text-slate-500">{{ Str::limit($cob->cliente?->nombre_completo ?? '-', 20) }}</span>
                             </td>
                             <td class="py-2.5 font-bold text-slate-900">${{ number_format($cob->saldo_pendiente, 0, ',', '.') }}</td>
                             <td class="py-2.5 text-right">
@@ -495,7 +495,7 @@
                 <div class="space-y-1.5 text-xs">
                     @foreach($bitacora->take(3) as $log)
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-600 truncate">{{ $log->created_at->format('H:i') }} · {{ $log->usuario->name ?? 'Sistema' }}</span>
+                            <span class="text-slate-600 truncate">{{ $log->created_at->format('H:i') }} · {{ $log->usuario?->name ?? 'Sistema' }}</span>
                             <span class="px-2 py-0.5 rounded font-bold text-[10px] shrink-0 {{ $log->claseBadgeAccion() }}">{{ $log->etiquetaAccion() }}</span>
                         </div>
                     @endforeach
@@ -519,9 +519,9 @@
                         <div class="min-w-0">
                             <p class="font-bold text-slate-800 truncate">{{ $colab->name }}</p>
                             <p class="text-[11px] text-slate-500">
-                                {{ $colab->rol->nombre ?? 'Colaborador' }}
+                                {{ $colab->rol?->nombre ?? 'Colaborador' }}
                                 @if($colab->en_vacaciones && $colab->delegadoA)
-                                    · Delegado a: <strong>{{ $colab->delegadoA->name }}</strong>
+                                    · Delegado a: <strong>{{ $colab->delegadoA?->name ?? 'Sin asignar' }}</strong>
                                 @endif
                             </p>
                         </div>

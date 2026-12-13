@@ -113,7 +113,7 @@
                     <p class="text-xs text-slate-500">{{ \App\Support\Etiquetas::texto($veh->tipo_vehiculo) }} • Año {{ $veh->anio ?? 'N/A' }}</p>
                     @if($veh->expedientes->count() > 0)
                         <p class="text-[11px] font-semibold text-indigo-700 pt-1">
-                            Asignado a: {{ $veh->expedientes->first()->folio }} ({{ $veh->expedientes->first()->fallecido->nombre_completo ?? '' }})
+                            Asignado a: {{ $veh->expedientes->first()?->folio ?? 'Sin expediente' }} ({{ $veh->expedientes->first()?->fallecido?->nombre_completo ?? '' }})
                         </p>
                     @endif
                 </div>
@@ -174,7 +174,7 @@
                         <tr>
                             <td class="px-4 py-3">
                                 <span class="font-bold text-indigo-950 block">{{ $exp->folio }}</span>
-                                <span class="text-slate-600">{{ $exp->fallecido->nombre_completo }}</span>
+                                <span class="text-slate-600">{{ $exp->fallecido?->nombre_completo ?? '-' }}</span>
                             </td>
                             <td class="px-4 py-3">
                                 <span class="font-semibold block">{{ $exp->fecha_cortejo->format('d/m/Y H:i') }} hrs</span>

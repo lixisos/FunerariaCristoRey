@@ -95,8 +95,8 @@
                     <tr x-data="{ monto: '', metodoPago: 'TRANSFERENCIA' }">
                         <td class="px-4 py-3">
                             <span class="font-bold text-indigo-950 block">{{ $exp->folio }}</span>
-                            <span class="text-slate-600">{{ $exp->cliente->nombre_completo }} ({{ $exp->cliente->rut }})</span>
-                            <span class="text-[11px] text-slate-400 block">Servicio: {{ $exp->fallecido->nombre_completo ?? '' }}</span>
+                            <span class="text-slate-600">{{ $exp->cliente?->nombre_completo ?? '-' }} ({{ $exp->cliente?->rut ?? '-' }})</span>
+                            <span class="text-[11px] text-slate-400 block">Servicio: {{ $exp->fallecido?->nombre_completo ?? '-' }}</span>
                         </td>
                         <td class="px-4 py-3">
                             <span class="block">Total: <strong>${{ number_format($exp->valor_total_servicio, 0, ',', '.') }}</strong></span>
@@ -192,7 +192,7 @@
                 @forelse($abonos as $ab)
                     <tr>
                         <td class="px-4 py-2.5 font-bold text-indigo-900">{{ $ab->folio_comprobante }}</td>
-                        <td class="px-4 py-2.5">{{ $ab->expediente->folio }} — {{ $ab->expediente->cliente->nombre_completo }}</td>
+                        <td class="px-4 py-2.5">{{ $ab->expediente?->folio ?? 'Sin expediente' }} — {{ $ab->expediente?->cliente?->nombre_completo ?? 'Sin cliente' }}</td>
                         <td class="px-4 py-2.5">{{ \App\Support\Etiquetas::texto($ab->metodo_pago) }} ({{ $ab->fecha_pago->format('d/m/Y H:i') }})</td>
                         <td class="px-4 py-2.5 font-bold text-emerald-700">${{ number_format($ab->monto_abonado, 0, ',', '.') }}</td>
                         <td class="px-4 py-2.5 text-right space-x-1.5">

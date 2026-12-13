@@ -63,15 +63,16 @@
             <tbody class="divide-y divide-slate-200">
                 @forelse($deudores as $d)
                     @php
-                        $telLimpio = preg_replace('/[^0-9]/', '', $d->cliente->telefono ?? '');
-                        $msg = urlencode("Estimado/a {$d->cliente->nombre_completo}, le saludamos cordialmente de Funeraria Cristo Rey respecto al saldo pendiente de $" . number_format($d->saldo_pendiente, 0, ',', '.') . " del servicio {$d->folio}.");
+                        $nombreCliente = $d->cliente?->nombre_completo ?? 'Cliente';
+                        $telLimpio = preg_replace('/[^0-9]/', '', $d->cliente?->telefono ?? '');
+                        $msg = urlencode("Estimado/a {$nombreCliente}, le saludamos cordialmente de Funeraria Cristo Rey respecto al saldo pendiente de $" . number_format($d->saldo_pendiente, 0, ',', '.') . " del servicio {$d->folio}.");
                     @endphp
                     <tr x-data="{ openAbono: false, monto: {{ $d->saldo_pendiente }} }" class="hover:bg-slate-50">
                         <td class="px-4 py-3">
-                            <span class="font-bold text-indigo-950 block">{{ $d->folio }} — {{ $d->cliente->nombre_completo }}</span>
-                            <span class="text-slate-500">Servicio: {{ $d->fallecido->nombre_completo }}</span>
+                            <span class="font-bold text-indigo-950 block">{{ $d->folio }} — {{ $d->cliente?->nombre_completo ?? 'Cliente' }}</span>
+                            <span class="text-slate-500">Servicio: {{ $d->fallecido?->nombre_completo ?? '-' }}</span>
                         </td>
-                        <td class="px-4 py-3 font-medium">{{ $d->cliente->telefono }}</td>
+                        <td class="px-4 py-3 font-medium">{{ $d->cliente?->telefono ?? '-' }}</td>
                         <td class="px-4 py-3">
                             <span class="px-2.5 py-1 rounded-full font-bold {{ $d->dias_mora >= 30 ? 'bg-rose-100 text-rose-800' : ($d->dias_mora >= 20 ? 'bg-orange-100 text-orange-800' : ($d->dias_mora >= 10 ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700')) }}">
                                 {{ $d->dias_mora }} día(s)
@@ -94,7 +95,7 @@
                                         <button type="button" @click="openAbono = false" class="text-slate-400 font-bold">✕</button>
                                     </div>
                                     <p class="text-xs text-slate-600">
-                                        Cliente: <strong>{{ $d->cliente->nombre_completo }}</strong><br>
+                                        Cliente: <strong>{{ $d->cliente?->nombre_completo ?? 'Cliente' }}</strong><br>
                                         Saldo pendiente actual: <strong class="text-rose-700">${{ number_format($d->saldo_pendiente, 0, ',', '.') }}</strong>
                                     </p>
                                     <form method="POST" action="{{ route('finanzas.abonos.store', $d) }}" class="space-y-3 text-xs">

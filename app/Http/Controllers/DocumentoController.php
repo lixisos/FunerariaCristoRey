@@ -22,7 +22,8 @@ class DocumentoController extends Controller
     public function index(Request $request): View
     {
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $query = DocumentoExpediente::with(['expediente.fallecido', 'subidoPor']);
+        $query = DocumentoExpediente::with(['expediente.fallecido', 'subidoPor'])
+            ->whereHas('expediente');
 
         if ($request->filled('buscar')) {
             $term = '%'.trim((string) $request->buscar).'%';
@@ -103,7 +104,8 @@ class DocumentoController extends Controller
         $urnaQuery = Urna::where('estado_urna', 'HABILITADO');
 
         $abonoQuery = AbonoPago::with(['expediente.cliente'])
-            ->where('estado_pago', 'VALIDO');
+            ->where('estado_pago', 'VALIDO')
+            ->whereHas('expediente');
 
         if ($buscar !== '') {
             $term = "%{$buscar}%";
@@ -137,7 +139,8 @@ class DocumentoController extends Controller
     public function condolencias(Request $request): View
     {
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $query = Condolencia::with(['expediente.fallecido']);
+        $query = Condolencia::with(['expediente.fallecido'])
+            ->whereHas('expediente');
 
         if ($request->filled('buscar')) {
             $term = '%'.trim((string) $request->buscar).'%';

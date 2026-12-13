@@ -72,7 +72,7 @@
                         </td>
                         <td class="px-4 py-3">
                             <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-900 font-bold">
-                                {{ $u->rol->nombre ?? 'Sin Rol' }}
+                                {{ $u->rol?->nombre ?? 'Sin Rol' }}
                             </span>
                         </td>
                         <td class="px-4 py-3">

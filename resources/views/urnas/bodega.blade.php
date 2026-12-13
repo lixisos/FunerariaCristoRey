@@ -172,10 +172,10 @@
                                 {{ \App\Support\Etiquetas::texto($mov->tipo_movimiento) }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 font-bold text-slate-800">{{ $mov->urna->modelo ?? 'N/A' }}</td>
+                        <td class="px-4 py-3 font-bold text-slate-800">{{ $mov->urna?->modelo ?? 'N/A' }}</td>
                         <td class="px-4 py-3 text-center font-extrabold">{{ $mov->cantidad }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ $mov->origen }} → {{ $mov->destino }}</td>
-                        <td class="px-4 py-3 text-slate-500">{{ $mov->observacion }} ({{ $mov->registradoPor->name ?? 'Sistema' }})</td>
+                        <td class="px-4 py-3 text-slate-500">{{ $mov->observacion }} ({{ $mov->registradoPor?->name ?? 'Sistema' }})</td>
                     </tr>
                 @empty
                     <tr>

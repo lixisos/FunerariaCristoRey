@@ -19,7 +19,7 @@
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los expedientes</option>
                 @foreach($expedientes as $e)
-                    <option value="{{ $e->id }}" {{ request('expediente_id') == $e->id ? 'selected' : '' }}>{{ $e->folio }} — {{ $e->fallecido->nombre_completo }}</option>
+                    <option value="{{ $e->id }}" {{ request('expediente_id') == $e->id ? 'selected' : '' }}>{{ $e->folio }} — {{ $e->fallecido?->nombre_completo ?? '-' }}</option>
                 @endforeach
             </select>
 
@@ -64,12 +64,12 @@
                     @forelse($documentos as $doc)
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-3">
-                                <span class="font-bold text-indigo-950 block">{{ $doc->expediente->folio ?? 'N/A' }}</span>
-                                <span class="text-slate-500">{{ $doc->expediente->fallecido->nombre_completo ?? '' }}</span>
+                                <span class="font-bold text-indigo-950 block">{{ $doc->expediente?->folio ?? 'N/A' }}</span>
+                                <span class="text-slate-500">{{ $doc->expediente?->fallecido?->nombre_completo ?? '' }}</span>
                             </td>
                             <td class="px-4 py-3 font-semibold">{{ \App\Support\Etiquetas::texto($doc->tipo_documento) }}</td>
                             <td class="px-4 py-3 text-slate-700 font-medium">{{ $doc->nombre_archivo }}</td>
-                            <td class="px-4 py-3 text-slate-500">{{ $doc->created_at->format('d/m/Y H:i') }} ({{ $doc->subidoPor->name ?? 'Sistema' }})</td>
+                            <td class="px-4 py-3 text-slate-500">{{ $doc->created_at->format('d/m/Y H:i') }} ({{ $doc->subidoPor?->name ?? 'Sistema' }})</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
                                     <a href="{{ route('documentos.ver', $doc) }}" target="_blank" class="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg">
@@ -115,7 +115,7 @@
                         <select name="expediente_id" required class="w-full mt-1 rounded-xl border-slate-300">
                             <option value="">Seleccione un expediente...</option>
                             @foreach($expedientes as $e)
-                                <option value="{{ $e->id }}">{{ $e->folio }} — {{ $e->fallecido->nombre_completo }}</option>
+                                <option value="{{ $e->id }}">{{ $e->folio }} — {{ $e->fallecido?->nombre_completo ?? '-' }}</option>
                             @endforeach
                         </select>
                     </div>

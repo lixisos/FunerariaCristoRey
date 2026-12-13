@@ -32,6 +32,7 @@ class PortalPublicoController extends Controller
 
         $condolenciasDestacadas = Condolencia::with('expediente.fallecido')
             ->where('aprobado', true)
+            ->whereHas('expediente')
             ->latest()
             ->take(4)
             ->get();

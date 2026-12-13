@@ -313,6 +313,7 @@ class DashboardController extends Controller
 
         $abonos = AbonoPago::with(['expediente.cliente'])
             ->where('estado_pago', 'VALIDO')
+            ->whereHas('expediente')
             ->whereBetween('fecha_pago', [$fechaInicio, $fechaFin])
             ->get();
 

@@ -258,8 +258,8 @@
                                     </p>
                                     <p class="text-xs sm:text-sm text-violet-200 font-medium">
                                         — {{ $cond->nombre_remitente }}
-                                        @if($cond->expediente && $cond->expediente->fallecido)
-                                            <span class="opacity-75">(En memoria de {{ $cond->expediente->fallecido->nombre_completo }})</span>
+                                        @if($cond->expediente?->fallecido)
+                                            <span class="opacity-75">(En memoria de {{ $cond->expediente?->fallecido?->nombre_completo ?? '-' }})</span>
                                         @endif
                                     </p>
                                 </div>
@@ -428,7 +428,7 @@
                         <label class="text-xs font-bold text-[#251f54]">Seleccione el Servicio / Familia *</label>
                         <select x-model="folioSeleccionado" class="w-full mt-1 rounded-xl border-slate-300 text-sm">
                             @foreach($serviciosActivos as $srv)
-                                <option value="{{ $srv->folio }}">En memoria de {{ $srv->fallecido->nombre_completo }} ({{ $srv->folio }})</option>
+                                <option value="{{ $srv->folio }}">En memoria de {{ $srv->fallecido?->nombre_completo ?? 'Persona fallecida' }} ({{ $srv->folio }})</option>
                             @endforeach
                         </select>
                     </div>

@@ -156,8 +156,8 @@
                 @forelse($expedientesConvenio as $ec)
                     <tr>
                         <td class="px-4 py-2.5 font-bold">{{ $ec->folio }}</td>
-                        <td class="px-4 py-2.5">{{ $ec->fallecido->nombre_completo }} ({{ $ec->cliente->rut }})</td>
-                        <td class="px-4 py-2.5">{{ $ec->convenio->nombre }}</td>
+                        <td class="px-4 py-2.5">{{ $ec->fallecido?->nombre_completo ?? '-' }} ({{ $ec->cliente?->rut ?? '-' }})</td>
+                        <td class="px-4 py-2.5">{{ $ec->convenio?->nombre ?? 'Particular' }}</td>
                         <td class="px-4 py-2.5 font-bold text-violet-800">${{ number_format($ec->monto_cobertura_convenio, 0, ',', '.') }}</td>
                         <td class="px-4 py-2.5 text-right">
                             <a href="{{ route('convenios.pdf', $ec) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg hover:bg-indigo-100">

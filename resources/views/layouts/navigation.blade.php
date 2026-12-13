@@ -24,16 +24,11 @@
     <!-- Navegación Colapsable por Módulos -->
     @php
         $grupoActivo = match (true) {
-            request()->routeIs('expedientes.*', 'operaciones.*', 'calendario.*', 'clientes.*', 'fallecidos.*')
-                || request()->is('expedientes*', 'calendario*', 'clientes*', 'fallecidos*') => 'op',
-            request()->routeIs('urnas.*', 'bodega.*', 'vehiculos.*')
-                || request()->is('urnas*', 'bodega*', 'vehiculos*') => 'inv',
-            request()->routeIs('finanzas.*', 'cobranzas.*', 'convenios.*', 'webpay.*')
-                || request()->is('finanzas*', 'cobranzas*', 'convenios*', 'webpay*') => 'fin',
-            request()->routeIs('documentos.*', 'pdf.*', 'condolencias.*')
-                || request()->is('documentos*', 'pdf-centro*', 'condolencias*') => 'doc',
-            request()->routeIs('usuarios.*', 'roles.*', 'bitacora.*', 'notificaciones.*')
-                || request()->is('usuarios*', 'roles*', 'bitacora*', 'notificaciones*') => 'adm',
+            request()->is('expedientes*', 'calendario*', 'clientes*', 'fallecidos*') => 'op',
+            request()->is('urnas*', 'bodega*', 'vehiculos*') => 'inv',
+            request()->is('finanzas*', 'cobranzas*', 'convenios*', 'webpay*') => 'fin',
+            request()->is('documentos*', 'pdf-centro*', 'condolencias*') => 'doc',
+            request()->is('usuarios*', 'roles*', 'bitacora*', 'notificaciones*') => 'adm',
             default => '',
         };
     @endphp
@@ -41,8 +36,8 @@
     <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 text-sm"
          x-data="{
              activo: '{{ $grupoActivo }}',
-             toggle(grupo) {
-                 this.activo = (this.activo === grupo) ? '' : grupo;
+             toggle(g) {
+                 this.activo = (this.activo === g) ? '' : g;
              }
          }">
 

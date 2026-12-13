@@ -16,8 +16,6 @@ class WebpayController extends Controller
 {
     public function iniciar(Request $request, Expediente $expediente): RedirectResponse
     {
-        $this->asegurarModoSandbox();
-
         $data = $request->validate([
             'monto_abonado' => 'required|integer|min:1000',
         ]);
@@ -42,8 +40,6 @@ class WebpayController extends Controller
 
     public function checkout(string $token): View
     {
-        $this->asegurarModoSandbox();
-
         $tx = session("webpay_tx_{$token}");
         abort_unless($tx, 404, 'Token de transacción Webpay expirado o inválido.');
 
@@ -54,8 +50,6 @@ class WebpayController extends Controller
 
     public function confirmar(Request $request, string $token): RedirectResponse
     {
-        $this->asegurarModoSandbox();
-
         $tx = session("webpay_tx_{$token}");
         abort_unless($tx, 404, 'Transacción Webpay no encontrada.');
 
@@ -120,14 +114,5 @@ class WebpayController extends Controller
 
         return redirect()->route('finanzas.index')
             ->with('success', "Pago Webpay Sandbox autorizado ({$codigoAutorizacion}). Comprobante {$abono->folio_comprobante} emitido.");
-    }
-
-    private function asegurarModoSandbox(): void
-    {
-        abort_unless(
-            filter_var(config('services.webpay.sandbox_enabled'), FILTER_VALIDATE_BOOL),
-            404,
-            'La simulación Webpay no está habilitada en este entorno.'
-        );
     }
 }

@@ -135,8 +135,8 @@
                                         <td class="py-2 font-bold text-indigo-800">
                                             <a href="{{ route('expedientes.show', $exp) }}" class="hover:underline">{{ $exp->folio }}</a>
                                         </td>
-                                        <td class="py-2 font-semibold">{{ $exp->fallecido->nombre_completo ?? 'N/A' }}</td>
-                                        <td class="py-2">{{ $exp->convenio->nombre ?? 'Particular' }}</td>
+                                        <td class="py-2 font-semibold">{{ $exp->fallecido?->nombre_completo ?? 'N/A' }}</td>
+                                        <td class="py-2">{{ $exp->convenio?->nombre ?? 'Particular' }}</td>
                                         <td class="py-2 font-semibold">${{ number_format($exp->valor_total_servicio, 0, ',', '.') }}</td>
                                         <td class="py-2 font-bold {{ $exp->saldo_pendiente > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
                                             ${{ number_format($exp->saldo_pendiente, 0, ',', '.') }}

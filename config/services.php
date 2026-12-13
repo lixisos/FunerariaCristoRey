@@ -35,11 +35,4 @@ return [
         ],
     ],
 
-    'webpay' => [
-        'sandbox_enabled' => env(
-            'WEBPAY_SANDBOX_ENABLED',
-            in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)
-        ),
-    ],
-
 ];

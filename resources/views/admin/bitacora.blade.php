@@ -74,7 +74,7 @@
                     @endphp
                     <tr class="align-top hover:bg-slate-50/80">
                         <td class="px-4 py-3 whitespace-nowrap w-52">
-                            <span class="font-bold text-indigo-950 block">{{ $reg->usuario->name ?? 'Sistema inicial' }}</span>
+                            <span class="font-bold text-indigo-950 block">{{ $reg->usuario?->name ?? 'Sistema inicial' }}</span>
                             <span class="text-slate-500">{{ \Carbon\Carbon::parse($reg->created_at)->format('d/m/Y H:i') }} • IP {{ $reg->ip_origen ?? 'Local' }}</span>
                         </td>
 

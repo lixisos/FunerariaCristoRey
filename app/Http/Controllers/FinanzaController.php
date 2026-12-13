@@ -61,7 +61,8 @@ class FinanzaController extends Controller
 
         // 2. Consulta filtrada y paginada de Comprobantes Emitidos
         $abonoQuery = AbonoPago::with(['expediente.cliente'])
-            ->where('estado_pago', 'VALIDO');
+            ->where('estado_pago', 'VALIDO')
+            ->whereHas('expediente');
 
         if ($request->filled('buscar_comprobante')) {
             $termComp = '%'.trim((string) $request->buscar_comprobante).'%';

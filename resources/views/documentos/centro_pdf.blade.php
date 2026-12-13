@@ -24,8 +24,8 @@
                     @forelse($expedientes as $exp)
                         <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                             <div>
-                                <span class="font-bold text-indigo-950 block">{{ $exp->folio }} — {{ $exp->fallecido->nombre_completo }}</span>
-                                <span class="text-slate-500">Contratante: {{ $exp->cliente->nombre_completo }}</span>
+                                <span class="font-bold text-indigo-950 block">{{ $exp->folio }} — {{ $exp->fallecido?->nombre_completo ?? '-' }}</span>
+                                <span class="text-slate-500">Contratante: {{ $exp->cliente?->nombre_completo ?? '-' }}</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 <a href="{{ route('expedientes.contrato-pdf', $exp) }}" target="_blank" class="px-2.5 py-1 bg-[#34287d] text-white rounded-lg font-bold">Contrato PDF</a>
@@ -72,7 +72,7 @@
                         <div class="py-2.5 flex items-center justify-between text-xs">
                             <div>
                                 <span class="font-bold text-slate-800 block">{{ $ab->folio_comprobante }} — ${{ number_format($ab->monto_abonado, 0, ',', '.') }}</span>
-                                <span class="text-slate-500">{{ $ab->expediente->folio }} ({{ $ab->fecha_pago->format('d/m/Y') }})</span>
+                                <span class="text-slate-500">{{ $ab->expediente?->folio ?? 'Sin expediente' }} ({{ $ab->fecha_pago?->format('d/m/Y') ?? '-' }})</span>
                             </div>
                             <a href="{{ route('finanzas.comprobante-pdf', $ab) }}" target="_blank" class="px-3 py-1 bg-emerald-50 text-emerald-800 font-bold rounded-lg">
                                 Comprobante PDF ↗
