@@ -8,19 +8,19 @@
     <table class="data-grid">
         <tr>
             <td class="label-cell">Expediente:</td>
-            <td><strong>{{ $abono->expediente->folio }}</strong></td>
+            <td><strong>{{ $abono->expediente?->folio ?? '-' }}</strong></td>
             <td class="label-cell">Fecha de Pago:</td>
-            <td>{{ \Carbon\Carbon::parse($abono->fecha_pago)->format('d/m/Y H:i') }} hrs</td>
+            <td>{{ $abono->fecha_pago?->format('d/m/Y H:i') ?? '-' }} hrs</td>
         </tr>
         <tr>
             <td class="label-cell">Contratante:</td>
-            <td>{{ $abono->expediente->cliente->nombre_completo ?? 'No registrado' }}</td>
+            <td>{{ $abono->expediente?->cliente?->nombre_completo ?? 'No registrado' }}</td>
             <td class="label-cell">RUT Contratante:</td>
-            <td>{{ $abono->expediente->cliente->rut ?? '-' }}</td>
+            <td>{{ $abono->expediente?->cliente?->rut ?? '-' }}</td>
         </tr>
         <tr>
             <td class="label-cell">Fallecido(a):</td>
-            <td>{{ $abono->expediente->fallecido->nombre_completo ?? '-' }}</td>
+            <td>{{ $abono->expediente?->fallecido?->nombre_completo ?? '-' }}</td>
             <td class="label-cell">Medio de Pago:</td>
             <td><strong>{{ str_replace('_', ' ', $abono->metodo_pago) }}</strong></td>
         </tr>
@@ -37,7 +37,7 @@
         </thead>
         <tbody>
             <tr>
-                <td>Abono a Servicio Funerario Integral ({{ $abono->expediente->folio }})</td>
+                <td>Abono a Servicio Funerario Integral ({{ $abono->expediente?->folio ?? '-' }})</td>
                 <td>{{ $abono->observacion ?? 'Pago registrado en sistema' }}</td>
                 <td class="text-right"><strong>${{ number_format($abono->monto_abonado, 0, ',', '.') }}</strong></td>
             </tr>
@@ -47,11 +47,11 @@
     <table class="total-box">
         <tr>
             <td><strong>Valor Total Servicio:</strong></td>
-            <td class="text-right">${{ number_format($abono->expediente->valor_total_servicio, 0, ',', '.') }}</td>
+            <td class="text-right">${{ number_format($abono->expediente?->valor_total_servicio ?? 0, 0, ',', '.') }}</td>
         </tr>
         <tr>
             <td><strong>Cobertura Convenio:</strong></td>
-            <td class="text-right">- ${{ number_format($abono->expediente->monto_cobertura_convenio, 0, ',', '.') }}</td>
+            <td class="text-right">- ${{ number_format($abono->expediente?->monto_cobertura_convenio ?? 0, 0, ',', '.') }}</td>
         </tr>
         <tr>
             <td><strong>Monto Este Abono:</strong></td>
@@ -59,7 +59,7 @@
         </tr>
         <tr class="total-final">
             <td>SALDO PENDIENTE:</td>
-            <td class="text-right">${{ number_format($abono->expediente->saldo_pendiente, 0, ',', '.') }}</td>
+            <td class="text-right">${{ number_format($abono->expediente?->saldo_pendiente ?? 0, 0, ',', '.') }}</td>
         </tr>
     </table>
 
@@ -67,7 +67,7 @@
         <tr>
             <td>
                 <div class="sig-line"></div>
-                <strong>{{ $abono->expediente->cliente->nombre_completo ?? 'Contratante' }}</strong><br>
+                <strong>{{ $abono->expediente?->cliente?->nombre_completo ?? 'Contratante' }}</strong><br>
                 <span style="font-size: 9px; color: #64748b;">Firma Cliente / Familiar</span>
             </td>
             <td style="width: 10%;"></td>

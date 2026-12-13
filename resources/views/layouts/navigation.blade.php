@@ -24,11 +24,16 @@
     <!-- Navegación Colapsable por Módulos -->
     @php
         $grupoActivo = match (true) {
-            request()->routeIs('expedientes.*', 'operaciones.*') => 'op',
-            request()->routeIs('urnas.*', 'vehiculos.*') => 'inv',
-            request()->routeIs('finanzas.*', 'cobranzas.*', 'convenios.*', 'webpay.*') => 'fin',
-            request()->routeIs('documentos.*', 'pdf.*', 'condolencias.*') => 'doc',
-            request()->routeIs('usuarios.*', 'roles.*', 'bitacora.*', 'notificaciones.*') => 'adm',
+            request()->routeIs('expedientes.*', 'operaciones.*', 'calendario.*', 'clientes.*', 'fallecidos.*')
+                || request()->is('expedientes*', 'calendario*', 'clientes*', 'fallecidos*') => 'op',
+            request()->routeIs('urnas.*', 'bodega.*', 'vehiculos.*')
+                || request()->is('urnas*', 'bodega*', 'vehiculos*') => 'inv',
+            request()->routeIs('finanzas.*', 'cobranzas.*', 'convenios.*', 'webpay.*')
+                || request()->is('finanzas*', 'cobranzas*', 'convenios*', 'webpay*') => 'fin',
+            request()->routeIs('documentos.*', 'pdf.*', 'condolencias.*')
+                || request()->is('documentos*', 'pdf-centro*', 'condolencias*') => 'doc',
+            request()->routeIs('usuarios.*', 'roles.*', 'bitacora.*', 'notificaciones.*')
+                || request()->is('usuarios*', 'roles*', 'bitacora*', 'notificaciones*') => 'adm',
             default => '',
         };
     @endphp

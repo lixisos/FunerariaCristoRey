@@ -125,9 +125,9 @@ class WebpayController extends Controller
     private function asegurarModoSandbox(): void
     {
         abort_unless(
-            in_array(config('app.env'), ['local', 'testing'], true),
+            filter_var(config('services.webpay.sandbox_enabled'), FILTER_VALIDATE_BOOL),
             404,
-            'La simulación Webpay solo está habilitada en modo local.'
+            'La simulación Webpay no está habilitada en este entorno.'
         );
     }
 }

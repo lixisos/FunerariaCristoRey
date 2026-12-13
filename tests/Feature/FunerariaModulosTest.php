@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Vehiculo;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class FunerariaModulosTest extends TestCase
@@ -166,11 +167,69 @@ class FunerariaModulosTest extends TestCase
 
     public function test_webpay_sandbox_is_not_available_in_production(): void
     {
-        config(['app.env' => 'production']);
+        config([
+            'app.env' => 'production',
+            'services.webpay.sandbox_enabled' => false,
+        ]);
 
         $this->actingAs($this->admin)
             ->post(route('webpay.iniciar', Expediente::firstOrFail()), ['monto_abonado' => 1000])
             ->assertNotFound();
+    }
+
+    public function test_webpay_sandbox_can_be_enabled_in_production_for_checkout_demonstrations(): void
+    {
+        config([
+            'app.env' => 'production',
+            'services.webpay.sandbox_enabled' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('webpay.iniciar', Expediente::firstOrFail()), ['monto_abonado' => 1000]);
+        $response->assertRedirect();
+
+        $token = basename((string) parse_url($response->headers->get('Location'), PHP_URL_PATH));
+
+        $this->get(route('webpay.checkout', $token))
+            ->assertOk()
+            ->assertSee('Simulación de sandbox');
+    }
+
+    public function test_navigation_groups_subpages_by_route_name_and_path(): void
+    {
+        $urlsByGroup = [
+            route('expedientes.index') => 'op',
+            route('bodega.index') => 'inv',
+            route('finanzas.index') => 'fin',
+            route('pdf.centro') => 'doc',
+            route('usuarios.index') => 'adm',
+        ];
+
+        foreach ($urlsByGroup as $url => $group) {
+            $this->actingAs($this->admin)
+                ->get($url)
+                ->assertOk()
+                ->assertSee("activo: '{$group}'", false);
+        }
+
+        $pathsByGroup = [
+            '/expedientes-legacy' => 'op',
+            '/bodega-legacy' => 'inv',
+            '/webpay-legacy' => 'fin',
+            '/pdf-centro-legacy' => 'doc',
+            '/notificaciones-legacy' => 'adm',
+        ];
+
+        foreach ($pathsByGroup as $index => $group) {
+            Route::get($index, fn () => view('layouts.navigation'))
+                ->middleware('auth')
+                ->name('navigation.path.'.$group);
+
+            $this->actingAs($this->admin)
+                ->get($index)
+                ->assertOk()
+                ->assertSee("activo: '{$group}'", false);
+        }
     }
 
     public function test_all_pdf_endpoints_return_valid_pdf_responses(): void
@@ -190,6 +249,35 @@ class FunerariaModulosTest extends TestCase
         foreach ($pdfRoutes as $uri) {
             $this->actingAs($this->admin)
                 ->get($uri)
+                ->assertOk()
+                ->assertHeader('content-type', 'application/pdf');
+        }
+    }
+
+    public function test_pdf_views_render_when_optional_expediente_relations_are_missing(): void
+    {
+        $expediente = Expediente::firstOrFail();
+        $abono = AbonoPago::firstOrFail();
+
+        $expediente->cliente?->delete();
+        $expediente->fallecido?->delete();
+        $expediente->urna?->delete();
+        $expediente->convenio?->delete();
+
+        $pdfRoutes = [
+            route('expedientes.contrato-pdf', $expediente),
+            route('convenios.pdf', $expediente),
+            route('condolencias.pdf', $expediente),
+            route('finanzas.comprobante-pdf', $abono),
+            route('dashboard.exportar.pdf', [
+                'fecha_inicio' => now()->toDateString(),
+                'fecha_fin' => now()->toDateString(),
+            ]),
+        ];
+
+        foreach ($pdfRoutes as $url) {
+            $this->actingAs($this->admin)
+                ->get($url)
                 ->assertOk()
                 ->assertHeader('content-type', 'application/pdf');
         }

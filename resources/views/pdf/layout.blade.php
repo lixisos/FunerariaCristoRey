@@ -127,6 +127,7 @@
             text-align: center;
         }
     </style>
+    @stack('styles')
 </head>
 <body>
     <table class="header-table">

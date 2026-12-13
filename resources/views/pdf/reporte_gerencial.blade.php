@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
+@extends('pdf.layout')
+@section('titulo', 'Reporte Integral de Gestión')
+@section('tipo_documento', 'REPORTE GERENCIAL')
+@section('folio', 'Período ' . $fechaInicio . ' a ' . $fechaFin)
+
+@push('styles')
     <style>
-        @page { margin: 24px; }
-        body { font-family: DejaVu Sans, sans-serif; color: #1e293b; font-size: 9px; }
         h1 { margin: 0 0 5px; font-size: 17px; }
         h2 { margin: 14px 0 5px; color: #312e81; font-size: 12px; }
         p { margin: 3px 0; }
@@ -17,8 +17,9 @@
         .muted { color: #64748b; }
         .page-break { page-break-before: always; }
     </style>
-</head>
-<body>
+@endpush
+
+@section('contenido')
     <div class="header">
         <h1>Funeraria Cristo Rey — Reporte integral de gestión</h1>
         <p>Período: {{ \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($fechaFin)->format('d/m/Y') }}</p>
@@ -122,11 +123,11 @@
             @forelse($expedientes as $expediente)
                 <tr>
                     <td>{{ $expediente->folio }}<br>{{ $expediente->created_at->format('d/m/Y H:i') }}</td>
-                    <td>{{ $expediente->cliente->nombre_completo ?? '-' }}<br>{{ $expediente->cliente->rut ?? '-' }}</td>
-                    <td>{{ $expediente->fallecido->nombre_completo ?? '-' }}</td>
-                    <td>{{ $expediente->urna->modelo ?? '-' }}</td>
-                    <td>{{ $expediente->convenio->nombre ?? 'Particular' }}</td>
-                    <td>{{ $expediente->vehiculo->patente ?? '-' }}</td>
+                    <td>{{ $expediente->cliente?->nombre_completo ?? '-' }}<br>{{ $expediente->cliente?->rut ?? '-' }}</td>
+                    <td>{{ $expediente->fallecido?->nombre_completo ?? '-' }}</td>
+                    <td>{{ $expediente->urna?->modelo ?? '-' }}</td>
+                    <td>{{ $expediente->convenio?->nombre ?? 'Particular' }}</td>
+                    <td>{{ $expediente->vehiculo?->patente ?? '-' }}</td>
                     <td>${{ number_format($expediente->valor_total_servicio, 0, ',', '.') }}</td>
                     <td>${{ number_format($expediente->monto_cobertura_convenio, 0, ',', '.') }}</td>
                     <td>${{ number_format($expediente->saldo_pendiente, 0, ',', '.') }}</td>
@@ -146,10 +147,10 @@
         <tbody>
             @forelse($abonos as $abono)
                 <tr>
-                    <td>{{ $abono->fecha_pago->format('d/m/Y H:i') }}</td>
+                    <td>{{ $abono->fecha_pago?->format('d/m/Y H:i') ?? '-' }}</td>
                     <td>{{ $abono->folio_comprobante }}</td>
-                    <td>{{ $abono->expediente->folio ?? '-' }}</td>
-                    <td>{{ $abono->expediente->cliente->nombre_completo ?? '-' }}</td>
+                    <td>{{ $abono->expediente?->folio ?? '-' }}</td>
+                    <td>{{ $abono->expediente?->cliente?->nombre_completo ?? '-' }}</td>
                     <td>{{ $abono->metodo_pago }}</td>
                     <td>${{ number_format($abono->monto_abonado, 0, ',', '.') }}</td>
                 </tr>
@@ -160,5 +161,4 @@
     </table>
 
     <p class="muted">Flota registrada: {{ $vehiculos->count() }} vehículos. Stock de urnas habilitadas: {{ $urnasStock->count() }} modelos.</p>
-</body>
-</html>
+@endsection
