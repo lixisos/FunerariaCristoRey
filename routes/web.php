@@ -10,6 +10,7 @@ use App\Http\Controllers\PortalPublicoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UrnaController;
 use App\Http\Controllers\VehiculoController;
+use App\Http\Controllers\WebpayController;
 use Illuminate\Support\Facades\Route;
 
 // Rutas Públicas (Portal de Familias y Libro de Condolencias sin precios)
@@ -22,6 +23,8 @@ Route::get('/catalogo/urna/{codigo_sku}', [PortalPublicoController::class, 'deta
 // Rutas Autenticadas con RBAC
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/exportar/excel', [DashboardController::class, 'exportarExcel'])->name('dashboard.exportar.excel');
+    Route::get('/dashboard/exportar/pdf', [DashboardController::class, 'exportarPdf'])->name('dashboard.exportar.pdf');
 
     // Delegación y Gestión de Personal (Solo Administrador / Gerente)
     Route::patch('/usuarios/{user}/delegacion', [DashboardController::class, 'actualizarDelegacion'])
@@ -94,6 +97,9 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('role:admin,finanzas,coordinador')->group(function () {
         Route::get('/finanzas', [FinanzaController::class, 'index'])->name('finanzas.index');
         Route::post('/finanzas/{expediente}/abonos', [FinanzaController::class, 'registrarAbono'])->name('finanzas.abonos.store');
+        Route::post('/webpay/{expediente}/iniciar', [WebpayController::class, 'iniciar'])->name('webpay.iniciar');
+        Route::get('/webpay/checkout/{token}', [WebpayController::class, 'checkout'])->name('webpay.checkout');
+        Route::post('/webpay/confirmar/{token}', [WebpayController::class, 'confirmar'])->name('webpay.confirmar');
         Route::patch('/finanzas/comprobantes/{abono}/anular', [FinanzaController::class, 'anularAbono'])
             ->middleware('role:admin,finanzas')
             ->name('finanzas.abonos.anular');
@@ -127,7 +133,7 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('role:admin,coordinador')
             ->name('condolencias.destroy');
         Route::get('/condolencias/{expediente}/pdf', [DocumentoController::class, 'condolenciasPdf'])->name('condolencias.pdf');
-    
+
     });
 
     // Módulo de Administración (Usuarios, Ausencias, Roles RBAC, Bitácora y Notificaciones)
@@ -143,7 +149,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/bitacora', [AdministracionController::class, 'bitacora'])->name('bitacora.index');
         Route::get('/notificaciones', [AdministracionController::class, 'notificaciones'])->name('notificaciones.index');
     });
-    
+
     // Configuración General
     Route::get('/configuracion', [AdministracionController::class, 'configuracion'])->name('configuracion.index');
 

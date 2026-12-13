@@ -92,7 +92,7 @@
             </thead>
             <tbody class="divide-y divide-slate-200">
                 @forelse($expedientes as $exp)
-                    <tr x-data="{ monto: '' }">
+                    <tr x-data="{ monto: '', metodoPago: 'TRANSFERENCIA' }">
                         <td class="px-4 py-3">
                             <span class="font-bold text-indigo-950 block">{{ $exp->folio }}</span>
                             <span class="text-slate-600">{{ $exp->cliente->nombre_completo }} ({{ $exp->cliente->rut }})</span>
@@ -113,20 +113,26 @@
                         </td>
                         <td class="px-4 py-3">
                             @if($exp->saldo_pendiente > 0)
-                                <form method="POST" action="{{ route('finanzas.abonos.store', $exp) }}" class="flex flex-wrap items-center gap-2">
+                                <form method="POST"
+                                      action="{{ route('finanzas.abonos.store', $exp) }}"
+                                      :action="metodoPago === 'WEBPAY' ? '{{ route('webpay.iniciar', $exp) }}' : '{{ route('finanzas.abonos.store', $exp) }}'"
+                                      class="flex flex-wrap items-center gap-2">
                                     @csrf
                                     <input type="number" name="monto_abonado" x-model="monto" min="1000" max="{{ $exp->saldo_pendiente }}" placeholder="Monto CLP" required class="w-28 rounded-xl border-slate-300 text-xs">
                                     <button type="button" @click="monto = {{ $exp->saldo_pendiente }}" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl" title="Rellenar saldo total">
                                         Saldar
                                     </button>
-                                    <select name="metodo_pago" class="rounded-xl border-slate-300 text-xs">
+                                    <select name="metodo_pago" x-model="metodoPago" class="rounded-xl border-slate-300 text-xs">
                                         <option value="TRANSFERENCIA">Transferencia</option>
                                         <option value="EFECTIVO">Efectivo</option>
                                         <option value="TARJETA_DEBITO">Débito</option>
                                         <option value="TARJETA_CREDITO">Crédito</option>
+                                        <option value="WEBPAY">Webpay Plus (Transbank)</option>
                                         <option value="CONVENIO_DIRECTO">Convenio directo</option>
                                     </select>
-                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Abonar</button>
+                                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
+                                        <span x-text="metodoPago === 'WEBPAY' ? 'Pagar con Webpay' : 'Abonar'"></span>
+                                    </button>
                                 </form>
                             @else
                                 <span class="text-slate-400">Sin deuda pendiente</span>
@@ -162,6 +168,7 @@
                     <option value="EFECTIVO" {{ request('metodo_pago') === 'EFECTIVO' ? 'selected' : '' }}>Efectivo</option>
                     <option value="TARJETA_DEBITO" {{ request('metodo_pago') === 'TARJETA_DEBITO' ? 'selected' : '' }}>Tarjeta de débito</option>
                     <option value="TARJETA_CREDITO" {{ request('metodo_pago') === 'TARJETA_CREDITO' ? 'selected' : '' }}>Tarjeta de crédito</option>
+                    <option value="WEBPAY" {{ request('metodo_pago') === 'WEBPAY' ? 'selected' : '' }}>Webpay Plus (Transbank)</option>
                     <option value="CONVENIO_DIRECTO" {{ request('metodo_pago') === 'CONVENIO_DIRECTO' ? 'selected' : '' }}>Convenio directo</option>
                 </select>
                 <button type="submit" class="px-3.5 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>

@@ -47,6 +47,41 @@
         </div>
     </section>
 
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <form method="GET" class="flex flex-col lg:flex-row lg:items-end gap-3">
+            <div class="mr-auto">
+                <h2 class="font-bold text-sm text-slate-800">Reporte integral</h2>
+                <p class="text-xs text-slate-500">Selecciona el período para exportar ventas, clientes, urnas, convenios y detalles.</p>
+            </div>
+            <label class="text-xs font-semibold text-slate-600">
+                Desde
+                <input type="date" name="fecha_inicio" required
+                       value="{{ request('fecha_inicio', now()->startOfYear()->toDateString()) }}"
+                       class="mt-1 block rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            </label>
+            <label class="text-xs font-semibold text-slate-600">
+                Hasta
+                <input type="date" name="fecha_fin" required
+                       value="{{ request('fecha_fin', now()->toDateString()) }}"
+                       class="mt-1 block rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            </label>
+            <button type="submit" formaction="{{ route('dashboard.exportar.excel') }}"
+                    class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">
+                Exportar CSV para Excel
+            </button>
+            <button type="submit" formaction="{{ route('dashboard.exportar.pdf') }}"
+                    class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800 transition">
+                Exportar PDF
+            </button>
+        </form>
+        @error('fecha_inicio')
+            <p class="mt-2 text-xs text-rose-700">{{ $message }}</p>
+        @enderror
+        @error('fecha_fin')
+            <p class="mt-2 text-xs text-rose-700">{{ $message }}</p>
+        @enderror
+    </section>
+
     <!-- 2. FILA DE 6 TARJETAS KPI CON DESGLOSE NUMÉRICO REAL -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <!-- KPI 1: Servicios -->

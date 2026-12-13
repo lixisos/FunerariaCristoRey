@@ -58,6 +58,7 @@ final class Etiquetas
         'TRANSFERENCIA' => 'Transferencia',
         'TARJETA_DEBITO' => 'Tarjeta de débito',
         'TARJETA_CREDITO' => 'Tarjeta de crédito',
+        'WEBPAY' => 'Webpay Plus (Transbank)',
         'CONVENIO_DIRECTO' => 'Convenio directo',
 
         // Documentos legales

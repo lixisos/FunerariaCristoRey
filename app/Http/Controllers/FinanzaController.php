@@ -99,9 +99,13 @@ class FinanzaController extends Controller
     {
         $data = $request->validate([
             'monto_abonado' => 'required|integer|min:1000',
-            'metodo_pago' => 'required|in:EFECTIVO,TRANSFERENCIA,TARJETA_DEBITO,TARJETA_CREDITO,CONVENIO_DIRECTO',
+            'metodo_pago' => 'required|in:EFECTIVO,TRANSFERENCIA,TARJETA_DEBITO,TARJETA_CREDITO,WEBPAY,CONVENIO_DIRECTO',
             'observacion' => 'nullable|string|max:255',
         ]);
+
+        if ($data['metodo_pago'] === 'WEBPAY') {
+            return back()->with('error', 'Los pagos Webpay deben completarse desde la pasarela segura.');
+        }
 
         if ($data['monto_abonado'] > $expediente->saldo_pendiente) {
             return back()->with('error', 'El monto ingresado supera el saldo pendiente ($'.number_format($expediente->saldo_pendiente, 0, ',', '.').').');

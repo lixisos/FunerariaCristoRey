@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AbonoPago;
 use App\Models\BitacoraAuditoria;
 use App\Models\Cliente;
 use App\Models\Expediente;
 use App\Models\Urna;
 use App\Models\User;
 use App\Models\Vehiculo;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -279,6 +282,230 @@ class DashboardController extends Controller
             'urnasStockCritico',
             'bitacora'
         ));
+    }
+
+    private function obtenerMetricasFiltradas(Request $request): array
+    {
+        $validated = $request->validate([
+            'fecha_inicio' => ['nullable', 'date_format:Y-m-d'],
+            'fecha_fin' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $fechaInicio = isset($validated['fecha_inicio'])
+            ? Carbon::createFromFormat('Y-m-d', $validated['fecha_inicio'])->startOfDay()
+            : now()->startOfYear();
+
+        $fechaFin = isset($validated['fecha_fin'])
+            ? Carbon::createFromFormat('Y-m-d', $validated['fecha_fin'])->endOfDay()
+            : now()->endOfDay();
+
+        if ($fechaFin->lt($fechaInicio)) {
+            throw ValidationException::withMessages([
+                'fecha_fin' => 'La fecha final debe ser igual o posterior a la fecha inicial.',
+            ]);
+        }
+
+        $expedientes = Expediente::with(['cliente', 'fallecido', 'urna', 'convenio', 'vehiculo'])
+            ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
+            ->whereBetween('created_at', [$fechaInicio, $fechaFin])
+            ->latest()
+            ->get();
+
+        $abonos = AbonoPago::with(['expediente.cliente'])
+            ->where('estado_pago', 'VALIDO')
+            ->whereBetween('fecha_pago', [$fechaInicio, $fechaFin])
+            ->get();
+
+        $ventasMensuales = $expedientes->groupBy(fn (Expediente $expediente): string => $expediente->created_at->format('Y-m'))
+            ->map(fn ($grupo, string $mes): array => [
+                'mes' => Carbon::createFromFormat('Y-m', $mes)->locale('es')->translatedFormat('F Y'),
+                'cantidad' => $grupo->count(),
+                'total_facturado' => $grupo->sum('valor_total_servicio'),
+                'total_convenios' => $grupo->sum('monto_cobertura_convenio'),
+            ])
+            ->values();
+
+        $topClientes = $expedientes->groupBy('cliente_id')
+            ->map(function ($grupo): array {
+                $cliente = $grupo->first()->cliente;
+
+                return [
+                    'rut' => $cliente->rut ?? 'S/R',
+                    'nombre' => $cliente->nombre_completo ?? 'Sin registro',
+                    'telefono' => $cliente->telefono ?? '-',
+                    'compras' => $grupo->count(),
+                    'monto_total' => $grupo->sum('valor_total_servicio'),
+                ];
+            })
+            ->sortByDesc('compras')
+            ->values();
+
+        $topUrnas = $expedientes->groupBy('urna_id')
+            ->map(function ($grupo): array {
+                $urna = $grupo->first()->urna;
+
+                return [
+                    'sku' => $urna->codigo_sku ?? 'N/A',
+                    'modelo' => $urna->modelo ?? 'Sin modelo',
+                    'categoria' => $urna->categoria_tamano ?? '-',
+                    'unidades_vendidas' => $grupo->count(),
+                    'ingresos' => $grupo->sum('valor_total_servicio'),
+                ];
+            })
+            ->sortByDesc('unidades_vendidas')
+            ->values();
+
+        $topConvenios = $expedientes->groupBy(fn (Expediente $expediente): string => (string) ($expediente->convenio_id ?? 'particular'))
+            ->map(function ($grupo): array {
+                $convenio = $grupo->first()->convenio;
+
+                return [
+                    'nombre' => $convenio->nombre ?? 'Particular',
+                    'cantidad' => $grupo->count(),
+                    'monto_total' => $grupo->sum('monto_cobertura_convenio'),
+                ];
+            })
+            ->sortByDesc('cantidad')
+            ->values();
+
+        return [
+            'fechaInicio' => $fechaInicio->toDateString(),
+            'fechaFin' => $fechaFin->toDateString(),
+            'expedientes' => $expedientes,
+            'abonos' => $abonos,
+            'ventasMensuales' => $ventasMensuales,
+            'topClientes' => $topClientes,
+            'topUrnas' => $topUrnas,
+            'topConvenios' => $topConvenios,
+            'totalServicios' => $expedientes->count(),
+            'totalFacturado' => $expedientes->sum('valor_total_servicio'),
+            'totalRecaudado' => $abonos->sum('monto_abonado'),
+            'saldoPendiente' => $expedientes->sum('saldo_pendiente'),
+            'urnasStock' => Urna::where('estado_urna', 'HABILITADO')->get(),
+            'vehiculos' => Vehiculo::all(),
+        ];
+    }
+
+    public function exportarExcel(Request $request)
+    {
+        $datos = $this->obtenerMetricasFiltradas($request);
+        $nombreArchivo = "Reporte_Integral_CristoRey_{$datos['fechaInicio']}_a_{$datos['fechaFin']}.csv";
+
+        return response()->streamDownload(function () use ($datos): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                throw new \RuntimeException('No se pudo abrir la salida del reporte CSV.');
+            }
+
+            $writeRow = static function (array $row) use ($out): void {
+                fputcsv($out, $row, ';', '"', '\\');
+            };
+
+            fprintf($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            $writeRow(['FUNERARIA CRISTO REY - REPORTE INTEGRAL DE GESTIÓN']);
+            $writeRow(['Periodo:', $datos['fechaInicio'].' al '.$datos['fechaFin']]);
+            $writeRow([]);
+
+            $writeRow(['1. RESUMEN GENERAL DEL PERIODO']);
+            $writeRow(['Total Servicios', 'Total Facturado ($)', 'Total Recaudado Caja/Webpay ($)', 'Saldo Pendiente ($)', 'Cliente Top (Más Compras)']);
+            $clienteTop = $datos['topClientes']->first();
+            $writeRow([
+                $datos['totalServicios'],
+                $datos['totalFacturado'],
+                $datos['totalRecaudado'],
+                $datos['saldoPendiente'],
+                $clienteTop ? "{$clienteTop['nombre']} ({$clienteTop['compras']} servicios)" : 'Sin datos',
+            ]);
+            $writeRow([]);
+
+            $writeRow(['2. VENTAS MENSUALES']);
+            $writeRow(['Mes', 'Cantidad Servicios', 'Total Facturado ($)', 'Cobertura Convenios ($)']);
+            foreach ($datos['ventasMensuales'] as $mes) {
+                $writeRow([$mes['mes'], $mes['cantidad'], $mes['total_facturado'], $mes['total_convenios']]);
+            }
+            $writeRow([]);
+
+            $writeRow(['3. RANKING DE CLIENTES CON MÁS COMPRAS']);
+            $writeRow(['RUT', 'Nombre Completo', 'Teléfono', 'Cantidad Urnas/Servicios', 'Monto Acumulado ($)']);
+            foreach ($datos['topClientes'] as $cliente) {
+                $writeRow([$cliente['rut'], $cliente['nombre'], $cliente['telefono'], $cliente['compras'], $cliente['monto_total']]);
+            }
+            $writeRow([]);
+
+            $writeRow(['4. URNAS VENDIDAS EN EL PERIODO']);
+            $writeRow(['SKU', 'Modelo Urna', 'Categoría', 'Unidades Vendidas', 'Ingresos Asociados ($)']);
+            foreach ($datos['topUrnas'] as $urna) {
+                $writeRow([$urna['sku'], $urna['modelo'], $urna['categoria'], $urna['unidades_vendidas'], $urna['ingresos']]);
+            }
+            $writeRow([]);
+
+            $writeRow(['5. CONVENIOS DEL PERIODO']);
+            $writeRow(['Convenio', 'Cantidad de Servicios', 'Monto Cubierto ($)']);
+            foreach ($datos['topConvenios'] as $convenio) {
+                $writeRow([$convenio['nombre'], $convenio['cantidad'], $convenio['monto_total']]);
+            }
+            $writeRow([]);
+
+            $writeRow(['6. STOCK ACTUAL DE URNAS HABILITADAS']);
+            $writeRow(['SKU', 'Modelo', 'Categoría', 'Stock Salón', 'Stock Taller', 'Stock Total']);
+            foreach ($datos['urnasStock'] as $urna) {
+                $writeRow([
+                    $urna->codigo_sku,
+                    $urna->modelo,
+                    $urna->categoria_tamano,
+                    $urna->stock_salon,
+                    $urna->stock_taller,
+                    $urna->stock_total,
+                ]);
+            }
+            $writeRow([]);
+
+            $writeRow(['7. DETALLE COMPLETO DE EXPEDIENTES Y SERVICIOS']);
+            $writeRow([
+                'Folio', 'Fecha', 'Contratante', 'RUT Contratante', 'Fallecido', 'Urna',
+                'Convenio', 'Vehículo', 'Total ($)', 'Cobertura Convenio ($)', 'Saldo ($)', 'Estado',
+            ]);
+            foreach ($datos['expedientes'] as $expediente) {
+                $writeRow([
+                    $expediente->folio,
+                    $expediente->created_at->format('d/m/Y H:i'),
+                    $expediente->cliente->nombre_completo ?? '-',
+                    $expediente->cliente->rut ?? '-',
+                    $expediente->fallecido->nombre_completo ?? '-',
+                    $expediente->urna->modelo ?? '-',
+                    $expediente->convenio->nombre ?? 'Particular',
+                    $expediente->vehiculo->patente ?? '-',
+                    $expediente->valor_total_servicio,
+                    $expediente->monto_cobertura_convenio,
+                    $expediente->saldo_pendiente,
+                    $expediente->estado_expediente,
+                ]);
+            }
+            $writeRow([]);
+
+            $writeRow(['8. DETALLE DE ABONOS VÁLIDOS DEL PERIODO']);
+            $writeRow(['Fecha', 'Comprobante', 'Folio Expediente', 'Cliente', 'Método de Pago', 'Monto Abonado ($)']);
+            foreach ($datos['abonos'] as $abono) {
+                $writeRow([
+                    $abono->fecha_pago->format('d/m/Y H:i'),
+                    $abono->folio_comprobante,
+                    $abono->expediente->folio ?? '-',
+                    $abono->expediente->cliente->nombre_completo ?? '-',
+                    $abono->metodo_pago,
+                    $abono->monto_abonado,
+                ]);
+            }
+
+            fclose($out);
+        }, $nombreArchivo, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function exportarPdf(Request $request)
+    {
+        $datos = $this->obtenerMetricasFiltradas($request);
+        $pdf = Pdf::loadView('pdf.reporte_gerencial', $datos)->setPaper('letter', 'landscape');
+
+        return $pdf->stream("Reporte_Gerencial_{$datos['fechaInicio']}_{$datos['fechaFin']}.pdf");
     }
 
     public function actualizarDelegacion(Request $request, User $user): RedirectResponse

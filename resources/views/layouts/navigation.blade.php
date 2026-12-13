@@ -22,16 +22,22 @@
     </div>
 
     <!-- Navegación Colapsable por Módulos -->
-<div class="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 text-sm"
+    @php
+        $grupoActivo = match (true) {
+            request()->routeIs('expedientes.*', 'operaciones.*') => 'op',
+            request()->routeIs('urnas.*', 'vehiculos.*') => 'inv',
+            request()->routeIs('finanzas.*', 'cobranzas.*', 'convenios.*', 'webpay.*') => 'fin',
+            request()->routeIs('documentos.*', 'pdf.*', 'condolencias.*') => 'doc',
+            request()->routeIs('usuarios.*', 'roles.*', 'bitacora.*', 'notificaciones.*') => 'adm',
+            default => '',
+        };
+    @endphp
+
+    <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 text-sm"
          x-data="{
-             openOp: JSON.parse(localStorage.getItem('menu_op') ?? 'false'),
-             openInv: JSON.parse(localStorage.getItem('menu_inv') ?? 'false'),
-             openFin: JSON.parse(localStorage.getItem('menu_fin') ?? 'false'),
-             openDoc: JSON.parse(localStorage.getItem('menu_doc') ?? 'false'),
-             openAdm: JSON.parse(localStorage.getItem('menu_adm') ?? 'false'),
-             toggle(key, prop) {
-                 this[prop] = !this[prop];
-                 localStorage.setItem(key, JSON.stringify(this[prop]));
+             activo: '{{ $grupoActivo }}',
+             toggle(grupo) {
+                 this.activo = (this.activo === grupo) ? '' : grupo;
              }
          }">
 
@@ -45,13 +51,13 @@
         <!-- Grupo 1: Operaciones -->
         @if(Auth::user()->tieneRol(['admin', 'coordinador', 'chofer', 'finanzas']))
             <div class="pt-1">
-                <button type="button" @click="openOp = !openOp" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
+                <button type="button" @click="toggle('op')" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
                     <span class="flex items-center gap-2">
                         <span>📋</span> Operaciones
                     </span>
-                    <span x-text="openOp ? '⌄' : '›'"></span>
+                    <span x-text="activo === 'op' ? '⌄' : '›'"></span>
                 </button>
-                <div x-show="openOp" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
+                <div x-show="activo === 'op'" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
                     <a href="{{ route('expedientes.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('expedientes.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                         Servicios (Expedientes)
                     </a>
@@ -71,13 +77,13 @@
         <!-- Grupo 2: Inventario y Flota -->
         @if(Auth::user()->tieneRol(['admin', 'coordinador', 'bodega', 'chofer']))
             <div class="pt-1">
-                <button type="button" @click="openInv = !openInv" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
+                <button type="button" @click="toggle('inv')" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
                     <span class="flex items-center gap-2">
                         <span>📦</span> Inventario y Flota
                     </span>
-                    <span x-text="openInv ? '⌄' : '›'"></span>
+                    <span x-text="activo === 'inv' ? '⌄' : '›'"></span>
                 </button>
-                <div x-show="openInv" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
+                <div x-show="activo === 'inv'" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
                     @if(Auth::user()->tieneRol(['admin', 'coordinador', 'bodega']))
                         <a href="{{ route('urnas.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('urnas.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                             Urnas
@@ -96,13 +102,13 @@
         <!-- Grupo 3: Finanzas -->
         @if(Auth::user()->tieneRol(['admin', 'finanzas', 'coordinador']))
             <div class="pt-1">
-                <button type="button" @click="openFin = !openFin" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
+                <button type="button" @click="toggle('fin')" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
                     <span class="flex items-center gap-2">
                         <span>💲</span> Finanzas
                     </span>
-                    <span x-text="openFin ? '⌄' : '›'"></span>
+                    <span x-text="activo === 'fin' ? '⌄' : '›'"></span>
                 </button>
-                <div x-show="openFin" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
+                <div x-show="activo === 'fin'" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
                     <a href="{{ route('finanzas.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('finanzas.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                         Pagos
                     </a>
@@ -119,13 +125,13 @@
         <!-- Grupo 4: Documentos -->
         @if(Auth::user()->tieneRol(['admin', 'coordinador', 'finanzas', 'bodega']))
             <div class="pt-1">
-                <button type="button" @click="openDoc = !openDoc" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
+                <button type="button" @click="toggle('doc')" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
                     <span class="flex items-center gap-2">
                         <span>📄</span> Documentos
                     </span>
-                    <span x-text="openDoc ? '⌄' : '›'"></span>
+                    <span x-text="activo === 'doc' ? '⌄' : '›'"></span>
                 </button>
-                <div x-show="openDoc" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
+                <div x-show="activo === 'doc'" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
                     <a href="{{ route('documentos.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('documentos.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                         Documentos digitales
                     </a>
@@ -142,13 +148,13 @@
         <!-- Grupo 5: Administración -->
         @if(Auth::user()->tieneRol(['admin']))
             <div class="pt-1">
-                <button type="button" @click="openAdm = !openAdm" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
+                <button type="button" @click="toggle('adm')" class="w-full flex items-center justify-between px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-indigo-300 hover:text-white">
                     <span class="flex items-center gap-2">
                         <span>⚙️</span> Administración
                     </span>
-                    <span x-text="openAdm ? '⌄' : '›'"></span>
+                    <span x-text="activo === 'adm' ? '⌄' : '›'"></span>
                 </button>
-                <div x-show="openAdm" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
+                <div x-show="activo === 'adm'" class="mt-1 space-y-1 pl-4 border-l border-white/10 ml-4">
                     <a href="{{ route('usuarios.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('usuarios.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                         Usuarios y Personal
                     </a>

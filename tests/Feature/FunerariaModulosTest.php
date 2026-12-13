@@ -76,6 +76,103 @@ class FunerariaModulosTest extends TestCase
         }
     }
 
+    public function test_dashboard_exports_filtered_management_reports_and_rejects_reversed_dates(): void
+    {
+        $periodo = now()->toDateString();
+        $urlExcel = route('dashboard.exportar.excel', [
+            'fecha_inicio' => $periodo,
+            'fecha_fin' => $periodo,
+        ]);
+
+        $csvResponse = $this->actingAs($this->admin)->get($urlExcel);
+        $csvResponse->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('content-disposition');
+
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('VENTAS MENSUALES', $csv);
+        $this->assertStringContainsString('RANKING DE CLIENTES', $csv);
+        $this->assertStringContainsString('CONVENIOS DEL PERIODO', $csv);
+        $this->assertStringContainsString('EXP-2026-0001', $csv);
+        $this->assertStringContainsString('DETALLE DE ABONOS', $csv);
+
+        $csvFueraDelPeriodo = $this->get(route('dashboard.exportar.excel', [
+            'fecha_inicio' => now()->subYears(5)->toDateString(),
+            'fecha_fin' => now()->subYears(5)->toDateString(),
+        ]))->streamedContent();
+        $this->assertStringNotContainsString('EXP-2026-0001', $csvFueraDelPeriodo);
+
+        $this->get(route('dashboard.exportar.pdf', [
+            'fecha_inicio' => $periodo,
+            'fecha_fin' => $periodo,
+        ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->get(route('dashboard.exportar.excel', [
+            'fecha_inicio' => now()->addDay()->toDateString(),
+            'fecha_fin' => $periodo,
+        ]))
+            ->assertSessionHasErrors('fecha_fin');
+    }
+
+    public function test_webpay_sandbox_records_payment_and_blocks_direct_webpay_abonos(): void
+    {
+        $expediente = Expediente::firstOrFail();
+        $saldoInicial = $expediente->saldo_pendiente;
+        $monto = 125000;
+
+        $this->actingAs($this->admin)
+            ->get(route('finanzas.index'))
+            ->assertOk()
+            ->assertSee('Webpay Plus (Transbank)', false)
+            ->assertSee(route('webpay.iniciar', $expediente), false);
+
+        $inicioResponse = $this->actingAs($this->admin)->post(route('webpay.iniciar', $expediente), [
+            'monto_abonado' => $monto,
+        ]);
+        $inicioResponse->assertRedirect();
+
+        $checkoutUrl = $inicioResponse->headers->get('Location');
+        $token = basename((string) parse_url($checkoutUrl, PHP_URL_PATH));
+
+        $this->get(route('webpay.checkout', $token))
+            ->assertOk()
+            ->assertSee('Webpay Plus')
+            ->assertSee($expediente->folio);
+
+        $this->post(route('webpay.confirmar', $token), ['accion' => 'autorizar'])
+            ->assertRedirect(route('finanzas.index'));
+
+        $this->assertDatabaseHas('abonos_pagos', [
+            'expediente_id' => $expediente->id,
+            'metodo_pago' => 'WEBPAY',
+            'monto_abonado' => $monto,
+        ]);
+        $this->assertDatabaseHas('bitacora_auditoria', [
+            'tabla_afectada' => 'abonos_pagos',
+            'accion' => 'PAGO_WEBPAY_AUTORIZADO',
+        ]);
+        $this->assertSame($saldoInicial - $monto, $expediente->fresh()->saldo_pendiente);
+
+        $this->from(route('finanzas.index'))
+            ->post(route('finanzas.abonos.store', $expediente), [
+                'monto_abonado' => 1000,
+                'metodo_pago' => 'WEBPAY',
+            ])
+            ->assertRedirect(route('finanzas.index'))
+            ->assertSessionHas('error');
+    }
+
+    public function test_webpay_sandbox_is_not_available_in_production(): void
+    {
+        config(['app.env' => 'production']);
+
+        $this->actingAs($this->admin)
+            ->post(route('webpay.iniciar', Expediente::firstOrFail()), ['monto_abonado' => 1000])
+            ->assertNotFound();
+    }
+
     public function test_all_pdf_endpoints_return_valid_pdf_responses(): void
     {
         $expediente = Expediente::firstOrFail();
