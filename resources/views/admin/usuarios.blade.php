@@ -17,7 +17,7 @@
             <select name="rol_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los cargos / roles</option>
                 @foreach($roles as $rol)
-                    <option value="{{ $rol->id }}" {{ request('rol_id') == $rol->id ? 'selected' : '' }}>{{ $rol->nombre }}</option>
+                    <option value="{{ $rol->getRouteKey() }}" {{ request('rol_id') === $rol->getRouteKey() ? 'selected' : '' }}>{{ $rol->nombre }}</option>
                 @endforeach
             </select>
 

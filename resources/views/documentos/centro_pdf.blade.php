@@ -28,9 +28,9 @@
                                 <span class="text-slate-500">Contratante: {{ $exp->cliente?->nombre_completo ?? '-' }}</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
-                                <a href="{{ route('expedientes.contrato-pdf', $exp) }}" target="_blank" class="px-2.5 py-1 bg-[#34287d] text-white rounded-lg font-bold">Contrato PDF</a>
-                                <a href="{{ route('convenios.pdf', $exp) }}" target="_blank" class="px-2.5 py-1 bg-violet-100 text-violet-900 rounded-lg font-bold">Convenio PDF</a>
-                                <a href="{{ route('condolencias.pdf', $exp) }}" target="_blank" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg font-bold">Condolencias PDF</a>
+                                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('expedientes.contrato-pdf', ['expediente' => $exp]) }}" target="_blank" class="px-2.5 py-1 bg-[#34287d] text-white rounded-lg font-bold">Contrato PDF</a>
+                                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('convenios.pdf', ['expediente' => $exp]) }}" target="_blank" class="px-2.5 py-1 bg-violet-100 text-violet-900 rounded-lg font-bold">Convenio PDF</a>
+                                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('condolencias.pdf', ['expediente' => $exp]) }}" target="_blank" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg font-bold">Condolencias PDF</a>
                             </div>
                         </div>
                     @empty
@@ -55,7 +55,7 @@
                                 <span class="font-bold text-slate-800 block">{{ $u->modelo }} ({{ $u->codigo_sku }})</span>
                                 <span class="text-slate-500">{{ $u->largo_cm }} × {{ $u->ancho_cm }} × {{ $u->alto_cm }} cm</span>
                             </div>
-                            <a href="{{ route('urnas.hoja-medidas', $u) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('urnas.hoja-medidas', ['urna' => $u]) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg">
                                 Hoja Medidas PDF ↗
                             </a>
                         </div>
@@ -74,7 +74,7 @@
                                 <span class="font-bold text-slate-800 block">{{ $ab->folio_comprobante }} — ${{ number_format($ab->monto_abonado, 0, ',', '.') }}</span>
                                 <span class="text-slate-500">{{ $ab->expediente?->folio ?? 'Sin expediente' }} ({{ $ab->fecha_pago?->format('d/m/Y') ?? '-' }})</span>
                             </div>
-                            <a href="{{ route('finanzas.comprobante-pdf', $ab) }}" target="_blank" class="px-3 py-1 bg-emerald-50 text-emerald-800 font-bold rounded-lg">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('finanzas.comprobante-pdf', ['abono' => $ab]) }}" target="_blank" class="px-3 py-1 bg-emerald-50 text-emerald-800 font-bold rounded-lg">
                                 Comprobante PDF ↗
                             </a>
                         </div>

@@ -13,7 +13,7 @@
         <select name="usuario_id" class="sm:col-span-2 rounded-xl border-slate-300">
             <option value="">Todos los usuarios</option>
             @foreach($usuariosFiltro as $uf)
-                <option value="{{ $uf->id }}" {{ request('usuario_id') == $uf->id ? 'selected' : '' }}>{{ $uf->name }}</option>
+                <option value="{{ $uf->getRouteKey() }}" {{ request('usuario_id') === $uf->getRouteKey() ? 'selected' : '' }}>{{ $uf->name }}</option>
             @endforeach
         </select>
 

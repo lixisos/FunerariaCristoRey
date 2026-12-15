@@ -196,7 +196,7 @@
                         <td class="px-4 py-2.5">{{ \App\Support\Etiquetas::texto($ab->metodo_pago) }} ({{ $ab->fecha_pago->format('d/m/Y H:i') }})</td>
                         <td class="px-4 py-2.5 font-bold text-emerald-700">${{ number_format($ab->monto_abonado, 0, ',', '.') }}</td>
                         <td class="px-4 py-2.5 text-right space-x-1.5">
-                            <a href="{{ route('finanzas.comprobante-pdf', $ab) }}" target="_blank" class="inline-block px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg hover:bg-indigo-100">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('finanzas.comprobante-pdf', ['abono' => $ab]) }}" target="_blank" class="inline-block px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg hover:bg-indigo-100">
                                 Comprobante PDF ↗
                             </a>
                             @if(Auth::user()->tieneRol(['admin', 'finanzas']))

@@ -313,6 +313,8 @@ class DashboardController extends Controller
 
     public function exportarExcel(Request $request)
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $datos = $this->obtenerMetricasFiltradas($request);
         $nombreArchivo = "Reporte_Integral_CristoRey_{$datos['fechaInicio']}_a_{$datos['fechaFin']}.csv";
 
@@ -427,6 +429,8 @@ class DashboardController extends Controller
 
     public function exportarPdf(Request $request)
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $datos = $this->obtenerMetricasFiltradas($request);
         $pdf = Pdf::loadView('pdf.reporte_gerencial', $datos)->setPaper('letter', 'landscape');
 

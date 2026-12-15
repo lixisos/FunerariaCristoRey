@@ -26,7 +26,7 @@
                             <a href="{{ route('publico.memorial', $exp->folio) }}" target="_blank" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg" title="Ver Memorial Público">
                                 Memorial ↗
                             </a>
-                            <a href="{{ route('condolencias.pdf', $exp) }}" target="_blank" class="px-3 py-1.5 bg-[#34287d] text-white font-bold rounded-lg">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('condolencias.pdf', ['expediente' => $exp]) }}" target="_blank" class="px-3 py-1.5 bg-[#34287d] text-white font-bold rounded-lg">
                                 Libro PDF ↗
                             </a>
                         </div>
@@ -42,7 +42,7 @@
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los servicios</option>
                 @foreach($expedientes as $exp)
-                    <option value="{{ $exp->id }}" {{ request('expediente_id') == $exp->id ? 'selected' : '' }}>{{ $exp->folio }} — {{ $exp->fallecido?->nombre_completo ?? '-' }}</option>
+                    <option value="{{ $exp->getRouteKey() }}" {{ request('expediente_id') === $exp->getRouteKey() ? 'selected' : '' }}>{{ $exp->folio }} — {{ $exp->fallecido?->nombre_completo ?? '-' }}</option>
                 @endforeach
             </select>
 

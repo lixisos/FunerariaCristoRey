@@ -248,7 +248,7 @@
         <select name="convenio_id" class="rounded-xl border-slate-300">
             <option value="">Todos los convenios</option>
             @foreach($convenios as $c)
-                <option value="{{ $c->id }}" {{ request('convenio_id') == $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
+                <option value="{{ $c->getRouteKey() }}" {{ request('convenio_id') === $c->getRouteKey() ? 'selected' : '' }}>{{ $c->nombre }}</option>
             @endforeach
         </select>
 

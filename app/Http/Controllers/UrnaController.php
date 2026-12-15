@@ -81,7 +81,13 @@ class UrnaController extends Controller
         $movQuery = MovimientoInventario::with(['urna', 'registradoPor']);
 
         if ($request->filled('urna_id')) {
-            $movQuery->where('urna_id', $request->urna_id);
+            $urnaToken = $request->query('urna_id');
+            abort_unless(is_string($urnaToken), 404);
+
+            $urna = Urna::resolveOpaqueKey($urnaToken);
+            abort_unless($urna !== null, 404);
+
+            $movQuery->where('urna_id', $urna->getKey());
         }
 
         if ($request->filled('tipo_movimiento')) {
@@ -379,8 +385,10 @@ class UrnaController extends Controller
         return back()->with('success', "Salida de {$cantidad} unidad(es) registrada en Kardex.");
     }
 
-    public function hojaMedidasPdf(Urna $urna)
+    public function hojaMedidasPdf(Request $request, Urna $urna)
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         BitacoraAuditoria::create([
             'modulo' => 'Inventario / PDF',
             'tabla_afectada' => 'urnas',

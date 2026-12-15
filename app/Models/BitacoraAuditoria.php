@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Support\Etiquetas;
+use App\Traits\HasOpaqueRouteKey;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BitacoraAuditoria extends Model
 {
+    use HasOpaqueRouteKey;
+
     public $timestamps = false;
 
     protected $table = 'bitacora_auditoria';
@@ -289,6 +292,7 @@ class BitacoraAuditoria extends Model
 
         return $texto;
     }
+
     /**
      * Genera lista compacta de cambios [campo, antes, despues] para actualizaciones.
      *
@@ -348,5 +352,4 @@ class BitacoraAuditoria extends Model
 
         return $ordenados;
     }
-
 }

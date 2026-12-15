@@ -163,14 +163,18 @@ class FinanzaController extends Controller
         return back()->with('success', "Comprobante {$abono->folio_comprobante} anulado y saldo reintegrado al expediente.");
     }
 
-    public function comprobantePdf(AbonoPago $abono): Response
+    public function comprobantePdf(Request $request, AbonoPago $abono): Response
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $abono->load([
             'registradoPor',
             'expediente.cliente',
             'expediente.fallecido',
-            'expediente.convenio',
             'expediente.urna',
+            'expediente.vehiculo',
+            'expediente.chofer',
+            'expediente.convenio',
             'expediente.abonos' => fn ($query) => $query->where('estado_pago', 'VALIDO'),
         ]);
 
@@ -261,7 +265,13 @@ class FinanzaController extends Controller
         }
 
         if ($request->filled('convenio_id')) {
-            $expConvQuery->where('convenio_id', $request->convenio_id);
+            $convenioToken = $request->query('convenio_id');
+            abort_unless(is_string($convenioToken), 404);
+
+            $convenio = ConvenioPrevisional::resolveOpaqueKey($convenioToken);
+            abort_unless($convenio !== null, 404);
+
+            $expConvQuery->where('convenio_id', $convenio->getKey());
         }
 
         $expedientesConvenio = $expConvQuery
@@ -330,8 +340,10 @@ class FinanzaController extends Controller
         return back()->with('success', "Convenio \"{$nombre}\" eliminado correctamente.");
     }
 
-    public function convenioPdf(Expediente $expediente): Response
+    public function convenioPdf(Request $request, Expediente $expediente): Response
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $expediente->load(['cliente', 'fallecido', 'convenio', 'urna']);
 
         BitacoraAuditoria::create([

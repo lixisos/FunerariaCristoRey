@@ -33,7 +33,13 @@ class AdministracionController extends Controller
         }
 
         if ($request->filled('rol_id')) {
-            $query->where('rol_id', $request->rol_id);
+            $rolToken = $request->query('rol_id');
+            abort_unless(is_string($rolToken), 404);
+
+            $rol = Rol::resolveOpaqueKey($rolToken);
+            abort_unless($rol !== null, 404);
+
+            $query->where('rol_id', $rol->getKey());
         }
 
         if ($request->estado === 'ausente') {
@@ -186,7 +192,13 @@ class AdministracionController extends Controller
         }
 
         if ($request->filled('usuario_id')) {
-            $query->where('usuario_id', $request->usuario_id);
+            $usuarioToken = $request->query('usuario_id');
+            abort_unless(is_string($usuarioToken), 404);
+
+            $usuario = User::resolveOpaqueKey($usuarioToken);
+            abort_unless($usuario !== null, 404);
+
+            $query->where('usuario_id', $usuario->getKey());
         }
 
         if ($request->filled('accion')) {

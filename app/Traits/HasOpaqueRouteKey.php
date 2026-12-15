@@ -7,6 +7,22 @@ use LogicException;
 
 trait HasOpaqueRouteKey
 {
+    public static function resolveOpaqueKey(?string $token): ?self
+    {
+        if ($token === null || preg_match('/\A[a-f0-9]{24}\z/i', $token) !== 1) {
+            return null;
+        }
+
+        $model = new static;
+        $decodedId = $model->decodeOpaqueRouteKey($token);
+
+        if ($decodedId === null) {
+            return null;
+        }
+
+        return $model->newQuery()->whereKey($decodedId)->first();
+    }
+
     public function getRouteKey()
     {
         $id = $this->getKey();
@@ -34,10 +50,17 @@ trait HasOpaqueRouteKey
             return parent::resolveRouteBinding($value, $field);
         }
 
-        if (! is_string($value) || preg_match('/\A[a-f0-9]{24}\z/i', $value) !== 1) {
+        $model = static::resolveOpaqueKey(is_string($value) ? $value : null);
+
+        if ($model === null) {
             abort(404);
         }
 
+        return $model;
+    }
+
+    private function decodeOpaqueRouteKey(string $value): ?int
+    {
         $opaqueKey = strtolower($value);
         $payload = substr($opaqueKey, 0, 8);
         $signature = substr($opaqueKey, 8, 16);
@@ -48,21 +71,17 @@ trait HasOpaqueRouteKey
         );
 
         if (! hash_equals($expectedSignature, $signature)) {
-            abort(404);
+            return null;
         }
 
         $maskedId = hex2bin($payload);
         if ($maskedId === false) {
-            abort(404);
+            return null;
         }
 
         $decodedId = unpack('Nid', $maskedId ^ $this->opaqueRouteKeyMask())['id'] ?? null;
 
-        if (! is_int($decodedId) || $decodedId < 1) {
-            abort(404);
-        }
-
-        return parent::resolveRouteBinding($decodedId, $this->getKeyName());
+        return is_int($decodedId) && $decodedId > 0 ? $decodedId : null;
     }
 
     private function opaqueRouteKeyMask(): string

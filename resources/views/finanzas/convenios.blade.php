@@ -132,7 +132,7 @@
                 <select name="convenio_id" class="rounded-xl border-slate-300 text-xs">
                     <option value="">Todos los convenios</option>
                     @foreach($convenios as $conv)
-                        <option value="{{ $conv->id }}" {{ request('convenio_id') == $conv->id ? 'selected' : '' }}>{{ $conv->nombre }}</option>
+                        <option value="{{ $conv->getRouteKey() }}" {{ request('convenio_id') === $conv->getRouteKey() ? 'selected' : '' }}>{{ $conv->nombre }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="px-3.5 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>
@@ -160,7 +160,7 @@
                         <td class="px-4 py-2.5">{{ $ec->convenio?->nombre ?? 'Particular' }}</td>
                         <td class="px-4 py-2.5 font-bold text-violet-800">${{ number_format($ec->monto_cobertura_convenio, 0, ',', '.') }}</td>
                         <td class="px-4 py-2.5 text-right">
-                            <a href="{{ route('convenios.pdf', $ec) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg hover:bg-indigo-100">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('convenios.pdf', ['expediente' => $ec]) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-800 font-bold rounded-lg hover:bg-indigo-100">
                                 Liquidación PDF ↗
                             </a>
                         </td>

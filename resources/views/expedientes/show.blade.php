@@ -11,10 +11,10 @@
                         ✎ Modificar Contrato
                     </button>
                 @endif
-                <a href="{{ route('expedientes.contrato-pdf', $expediente) }}" target="_blank" class="px-3.5 py-2 bg-[#34287d] text-white text-xs font-bold rounded-xl">
+                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('expedientes.contrato-pdf', ['expediente' => $expediente]) }}" target="_blank" class="px-3.5 py-2 bg-[#34287d] text-white text-xs font-bold rounded-xl">
                     Contrato PDF ↗
                 </a>
-                <a href="{{ route('urnas.hoja-medidas', $expediente->urna) }}" target="_blank" class="px-3.5 py-2 bg-violet-700 text-white text-xs font-bold rounded-xl">
+                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('urnas.hoja-medidas', ['urna' => $expediente->urna]) }}" target="_blank" class="px-3.5 py-2 bg-violet-700 text-white text-xs font-bold rounded-xl">
                     Hoja Medidas ↗
                 </a>
                 <a href="{{ route('publico.memorial', $expediente->folio) }}" target="_blank" class="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl">
@@ -200,7 +200,7 @@
                                     <span class="font-bold text-indigo-900">{{ \App\Support\Etiquetas::texto($doc->tipo_documento) }}</span>
                                     <p class="text-slate-500">{{ $doc->nombre_archivo }}</p>
                                 </div>
-                                <a href="{{ route('documentos.ver', $doc) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-700 font-bold rounded-lg hover:bg-indigo-100">
+                                <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('documentos.ver', ['documento' => $doc]) }}" target="_blank" class="px-3 py-1 bg-indigo-50 text-indigo-700 font-bold rounded-lg hover:bg-indigo-100">
                                     Visualizar ↗
                                 </a>
                             </div>

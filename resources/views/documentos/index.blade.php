@@ -19,7 +19,7 @@
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los expedientes</option>
                 @foreach($expedientes as $e)
-                    <option value="{{ $e->id }}" {{ request('expediente_id') == $e->id ? 'selected' : '' }}>{{ $e->folio }} — {{ $e->fallecido?->nombre_completo ?? '-' }}</option>
+                    <option value="{{ $e->getRouteKey() }}" {{ request('expediente_id') === $e->getRouteKey() ? 'selected' : '' }}>{{ $e->folio }} — {{ $e->fallecido?->nombre_completo ?? '-' }}</option>
                 @endforeach
             </select>
 
@@ -72,7 +72,7 @@
                             <td class="px-4 py-3 text-slate-500">{{ $doc->created_at->format('d/m/Y H:i') }} ({{ $doc->subidoPor?->name ?? 'Sistema' }})</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
-                                    <a href="{{ route('documentos.ver', $doc) }}" target="_blank" class="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg">
+                                    <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('documentos.ver', ['documento' => $doc]) }}" target="_blank" class="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold rounded-lg">
                                         Ver / Descargar ↗
                                     </a>
                                     @if(Auth::user()->tieneRol(['admin', 'coordinador']))

@@ -39,11 +39,11 @@
         @enderror
 
         <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-            <a href="{{ route('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]) }}"
+            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]) }}"
                class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">
                 Exportar CSV para Excel
             </a>
-            <a href="{{ route('reportes.exportar.pdf', ['desde' => $desde, 'hasta' => $hasta]) }}"
+            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('reportes.exportar.pdf', ['desde' => $desde, 'hasta' => $hasta]) }}"
                class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800 transition">
                 Exportar PDF Gerencial
             </a>

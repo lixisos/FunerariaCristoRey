@@ -9,6 +9,7 @@ use App\Models\Condolencia;
 use App\Models\ConvenioPrevisional;
 use App\Models\DocumentoExpediente;
 use App\Models\Expediente;
+use App\Models\MovimientoInventario;
 use App\Models\Rol;
 use App\Models\Urna;
 use App\Models\User;
@@ -16,6 +17,7 @@ use App\Models\Vehiculo;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class FunerariaModulosTest extends TestCase
@@ -93,7 +95,7 @@ class FunerariaModulosTest extends TestCase
     public function test_dashboard_exports_filtered_management_reports_and_rejects_reversed_dates(): void
     {
         $periodo = now()->toDateString();
-        $urlExcel = route('dashboard.exportar.excel', [
+        $urlExcel = URL::signedRoute('dashboard.exportar.excel', [
             'fecha_inicio' => $periodo,
             'fecha_fin' => $periodo,
         ]);
@@ -110,20 +112,20 @@ class FunerariaModulosTest extends TestCase
         $this->assertStringContainsString('EXP-2026-0001', $csv);
         $this->assertStringContainsString('DETALLE DE ABONOS', $csv);
 
-        $csvFueraDelPeriodo = $this->get(route('dashboard.exportar.excel', [
+        $csvFueraDelPeriodo = $this->get(URL::signedRoute('dashboard.exportar.excel', [
             'fecha_inicio' => now()->subYears(5)->toDateString(),
             'fecha_fin' => now()->subYears(5)->toDateString(),
         ]))->streamedContent();
         $this->assertStringNotContainsString('EXP-2026-0001', $csvFueraDelPeriodo);
 
-        $this->get(route('dashboard.exportar.pdf', [
+        $this->get(URL::signedRoute('dashboard.exportar.pdf', [
             'fecha_inicio' => $periodo,
             'fecha_fin' => $periodo,
         ]))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        $this->get(route('dashboard.exportar.excel', [
+        $this->get(URL::signedRoute('dashboard.exportar.excel', [
             'fecha_inicio' => now()->addDay()->toDateString(),
             'fecha_fin' => $periodo,
         ]))
@@ -146,7 +148,7 @@ class FunerariaModulosTest extends TestCase
             ->assertSee('Análisis de Ventas y Margen por Modelo de Urna')
             ->assertSee('Registro Detallado de Expedientes y Estado Financiero')
             ->assertSee('$1.070.000')
-            ->assertSee(route('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]));
+            ->assertSee(URL::signedRoute('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]));
 
         $this->actingAs($this->bodega)
             ->get(route('reportes.index'))
@@ -160,14 +162,14 @@ class FunerariaModulosTest extends TestCase
             ->assertSessionHasErrors('hasta');
 
         $csvResponse = $this->actingAs($this->admin)
-            ->get(route('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]))
+            ->get(URL::signedRoute('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]))
             ->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->assertStringContainsString('EXP-2026-0001', $csvResponse->streamedContent());
 
         $this->actingAs($this->admin)
-            ->get(route('reportes.exportar.pdf', ['desde' => $desde, 'hasta' => $hasta]))
+            ->get(URL::signedRoute('reportes.exportar.pdf', ['desde' => $desde, 'hasta' => $hasta]))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }
@@ -197,6 +199,13 @@ class FunerariaModulosTest extends TestCase
     public function test_opaque_route_keys_hide_ids_and_reject_unsigned_or_numeric_bindings(): void
     {
         $expediente = Expediente::firstOrFail();
+        MovimientoInventario::create([
+            'urna_id' => $expediente->urna_id,
+            'tipo_movimiento' => 'AJUSTE_INVENTARIO',
+            'cantidad' => 1,
+            'origen' => 'Bodega',
+            'destino' => 'Salón',
+        ]);
         $routeKey = $expediente->getRouteKey();
 
         $models = [
@@ -211,11 +220,18 @@ class FunerariaModulosTest extends TestCase
             ConvenioPrevisional::firstOrFail(),
             Rol::firstOrFail(),
             Condolencia::firstOrFail(),
+            MovimientoInventario::firstOrFail(),
+            BitacoraAuditoria::firstOrFail(),
         ];
 
         foreach ($models as $model) {
             $this->assertMatchesRegularExpression('/\A[a-f0-9]{24}\z/', $model->getRouteKey());
             $this->assertNotSame((string) $model->id, $model->getRouteKey());
+            $this->assertSame($model->getKey(), $model::resolveOpaqueKey($model->getRouteKey())?->getKey());
+            $this->assertNull($model::resolveOpaqueKey((string) $model->id));
+
+            $tokenAlterado = substr($model->getRouteKey(), 0, -1).($model->getRouteKey()[-1] === '0' ? '1' : '0');
+            $this->assertNull($model::resolveOpaqueKey($tokenAlterado));
         }
 
         $this->assertSame(
@@ -231,6 +247,61 @@ class FunerariaModulosTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/expedientes/'.$firmaAlterada)
             ->assertNotFound();
+    }
+
+    public function test_numeric_ids_are_rejected_from_model_endpoints_and_filter_queries(): void
+    {
+        $expediente = Expediente::firstOrFail();
+        $urna = Urna::firstOrFail();
+        $abono = AbonoPago::firstOrFail();
+        $cliente = Cliente::firstOrFail();
+        $fallecido = $expediente->fallecido;
+        $vehiculo = Vehiculo::firstOrFail();
+        $documento = DocumentoExpediente::firstOrFail();
+        $convenio = ConvenioPrevisional::firstOrFail();
+        $condolencia = Condolencia::firstOrFail();
+        $usuario = User::firstOrFail();
+        $rol = Rol::firstOrFail();
+
+        $numericEndpoints = [
+            ['GET', '/expedientes/'.$expediente->id],
+            ['GET', '/urnas/'.$urna->id.'/hoja-medidas'],
+            ['PUT', '/urnas/'.$urna->id],
+            ['DELETE', '/urnas/'.$urna->id],
+            ['PATCH', '/vehiculos/'.$vehiculo->id.'/estado'],
+            ['DELETE', '/vehiculos/'.$vehiculo->id],
+            ['DELETE', '/clientes/'.$cliente->id],
+            ['PUT', '/fallecidos/'.$fallecido->id],
+            ['PATCH', '/finanzas/comprobantes/'.$abono->id.'/anular'],
+            ['GET', '/finanzas/comprobantes/'.$abono->id.'/pdf'],
+            ['PUT', '/convenios/'.$convenio->id],
+            ['GET', '/convenios/'.$expediente->id.'/pdf'],
+            ['GET', '/documentos/'.$documento->id.'/ver'],
+            ['DELETE', '/documentos/'.$documento->id],
+            ['PATCH', '/condolencias/'.$condolencia->id.'/toggle'],
+            ['DELETE', '/condolencias/'.$condolencia->id],
+            ['PUT', '/usuarios/'.$usuario->id],
+            ['PATCH', '/usuarios/'.$usuario->id.'/rol'],
+            ['PUT', '/roles/'.$rol->id],
+        ];
+
+        foreach ($numericEndpoints as [$method, $uri]) {
+            $this->actingAs($this->admin)->call($method, $uri)->assertNotFound();
+        }
+
+        $numericFilters = [
+            '/expedientes?convenio_id='.$convenio->id,
+            '/bodega?urna_id='.$urna->id,
+            '/documentos?expediente_id='.$expediente->id,
+            '/condolencias?expediente_id='.$expediente->id,
+            '/convenios?convenio_id='.$convenio->id,
+            '/usuarios?rol_id='.$rol->id,
+            '/bitacora?usuario_id='.$usuario->id,
+        ];
+
+        foreach ($numericFilters as $uri) {
+            $this->actingAs($this->admin)->get($uri)->assertNotFound();
+        }
     }
 
     public function test_webpay_sandbox_records_payment_and_blocks_direct_webpay_abonos(): void
@@ -379,11 +450,11 @@ class FunerariaModulosTest extends TestCase
         $abono = AbonoPago::firstOrFail();
 
         $pdfRoutes = [
-            route('urnas.hoja-medidas', $urna),
-            route('expedientes.contrato-pdf', $expediente),
-            route('finanzas.comprobante-pdf', $abono),
-            route('convenios.pdf', $expediente),
-            route('condolencias.pdf', $expediente),
+            URL::signedRoute('urnas.hoja-medidas', ['urna' => $urna]),
+            URL::signedRoute('expedientes.contrato-pdf', ['expediente' => $expediente]),
+            URL::signedRoute('finanzas.comprobante-pdf', ['abono' => $abono]),
+            URL::signedRoute('convenios.pdf', ['expediente' => $expediente]),
+            URL::signedRoute('condolencias.pdf', ['expediente' => $expediente]),
         ];
 
         foreach ($pdfRoutes as $uri) {
@@ -392,6 +463,17 @@ class FunerariaModulosTest extends TestCase
                 ->assertOk()
                 ->assertHeader('content-type', 'application/pdf');
         }
+    }
+
+    public function test_signed_pdf_urls_reject_query_string_tampering(): void
+    {
+        $abono = AbonoPago::firstOrFail();
+        $signedUrl = URL::signedRoute('finanzas.comprobante-pdf', ['abono' => $abono]);
+
+        $this->actingAs($this->admin)
+            ->get($signedUrl.'&alterado=1')
+            ->assertForbidden()
+            ->assertSeeText('Firma de enlace inválida o alterada.');
     }
 
     public function test_pdf_views_render_when_optional_expediente_relations_are_missing(): void
@@ -405,11 +487,11 @@ class FunerariaModulosTest extends TestCase
         $expediente->convenio?->delete();
 
         $pdfRoutes = [
-            route('expedientes.contrato-pdf', $expediente),
-            route('convenios.pdf', $expediente),
-            route('condolencias.pdf', $expediente),
-            route('finanzas.comprobante-pdf', $abono),
-            route('dashboard.exportar.pdf', [
+            URL::signedRoute('expedientes.contrato-pdf', ['expediente' => $expediente]),
+            URL::signedRoute('convenios.pdf', ['expediente' => $expediente]),
+            URL::signedRoute('condolencias.pdf', ['expediente' => $expediente]),
+            URL::signedRoute('finanzas.comprobante-pdf', ['abono' => $abono]),
+            URL::signedRoute('dashboard.exportar.pdf', [
                 'fecha_inicio' => now()->toDateString(),
                 'fecha_fin' => now()->toDateString(),
             ]),
@@ -498,14 +580,14 @@ class FunerariaModulosTest extends TestCase
     {
         // Cliente sin expedientes activos puede eliminarse
         $this->actingAs($this->admin)->post('/clientes', [
-            'rut' => '19.555.444-3',
+            'rut' => '19.555.444-7',
             'nombre_completo' => 'Cliente Temporal',
             'direccion' => 'Calle 1',
             'comuna' => 'Temuco',
-            'telefono' => '+56 9 1234 5678',
+            'telefono' => '+56912345678',
         ])->assertRedirect();
 
-        $clienteLibre = Cliente::where('rut', '19.555.444-3')->firstOrFail();
+        $clienteLibre = Cliente::where('rut', '19.555.444-7')->firstOrFail();
         $this->actingAs($this->admin)->delete(route('clientes.destroy', $clienteLibre))->assertRedirect();
         $this->assertSoftDeleted('clientes', ['id' => $clienteLibre->id]);
 
@@ -574,7 +656,7 @@ class FunerariaModulosTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->get(route('documentos.ver', $docMalicioso))
+            ->get(URL::signedRoute('documentos.ver', ['documento' => $docMalicioso]))
             ->assertForbidden();
     }
 

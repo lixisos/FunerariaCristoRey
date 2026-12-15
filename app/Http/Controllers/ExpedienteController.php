@@ -12,6 +12,7 @@ use App\Models\MovimientoInventario;
 use App\Models\Urna;
 use App\Models\User;
 use App\Models\Vehiculo;
+use App\Rules\RutChileno;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -41,7 +42,13 @@ class ExpedienteController extends Controller
         }
 
         if ($request->filled('convenio_id')) {
-            $query->where('convenio_id', $request->convenio_id);
+            $convenioToken = $request->query('convenio_id');
+            abort_unless(is_string($convenioToken), 404);
+
+            $convenio = ConvenioPrevisional::resolveOpaqueKey($convenioToken);
+            abort_unless($convenio !== null, 404);
+
+            $query->where('convenio_id', $convenio->getKey());
         }
 
         if ($request->boolean('urgente_seremi')) {
@@ -95,14 +102,14 @@ class ExpedienteController extends Controller
     {
         $data = $request->validate([
             // Contratante
-            'cliente_rut' => ['required', 'string', 'max:15', new \App\Rules\RutChileno],
+            'cliente_rut' => ['required', 'string', 'max:15', new RutChileno],
             'cliente_nombre' => ['required', 'string', 'min:5', 'max:150', 'regex:/^[\pL\s\.\-\']+$/u'],
             'cliente_telefono' => ['required', 'string', 'min:8', 'max:20', 'regex:/^(\+?56)?\s?0?[2-9]\d{7,8}$/'],
             'cliente_email' => 'nullable|email|max:120',
             'cliente_direccion' => 'required|string|min:5|max:255',
             'cliente_comuna' => ['required', 'string', 'min:3', 'max:80', 'regex:/^[\pL\s\.\-]+$/u'],
             // Fallecido (Registro Civil)
-            'fallecido_rut' => ['nullable', 'string', 'max:15', new \App\Rules\RutChileno],
+            'fallecido_rut' => ['nullable', 'string', 'max:15', new RutChileno],
             'fallecido_nombre' => ['required', 'string', 'min:5', 'max:150', 'regex:/^[\pL\s\.\-\']+$/u'],
             'fecha_fallecimiento' => 'required|date|after_or_equal:2020-01-01|before_or_equal:2035-12-31',
             'lugar_fallecimiento' => 'required|string|min:3|max:180',
@@ -144,8 +151,8 @@ class ExpedienteController extends Controller
             'valor_total_servicio.max' => 'El valor total del servicio no puede superar $50.000.000.',
         ]);
 
-        $data['cliente_rut'] = \App\Rules\RutChileno::formatear($data['cliente_rut']);
-        $data['fallecido_rut'] = \App\Rules\RutChileno::formatear($data['fallecido_rut'] ?? null);
+        $data['cliente_rut'] = RutChileno::formatear($data['cliente_rut']);
+        $data['fallecido_rut'] = RutChileno::formatear($data['fallecido_rut'] ?? null);
 
         // Validar que el chofer o ayudante no esté ausente
         foreach (['chofer_id', 'ayudante_id'] as $campoStaff) {
@@ -453,8 +460,10 @@ class ExpedienteController extends Controller
         return back()->with('success', 'Documento legal cargado y resguardado en el expediente.');
     }
 
-    public function verDocumento(DocumentoExpediente $documento)
+    public function verDocumento(Request $request, DocumentoExpediente $documento)
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         BitacoraAuditoria::create([
             'modulo' => 'Documentos Digitales',
             'tabla_afectada' => 'documentos_expediente',
@@ -515,8 +524,10 @@ class ExpedienteController extends Controller
         return back()->with('success', "Estado del expediente {$expediente->folio} actualizado a {$nuevoEstado}.");
     }
 
-    public function contratoPdf(Expediente $expediente)
+    public function contratoPdf(Request $request, Expediente $expediente)
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $expediente->load(['cliente', 'fallecido', 'urna', 'vehiculo', 'chofer', 'ayudante', 'convenio']);
 
         BitacoraAuditoria::create([

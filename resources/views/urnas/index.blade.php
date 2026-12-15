@@ -224,7 +224,7 @@
                                target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-green-700 hover:underline">
                                 Abrir WhatsApp ↗
                             </a>
-                            <a href="{{ route('urnas.hoja-medidas', $urna) }}" target="_blank" class="text-xs font-bold text-indigo-800 hover:underline">
+                            <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('urnas.hoja-medidas', ['urna' => $urna]) }}" target="_blank" class="text-xs font-bold text-indigo-800 hover:underline">
                                 Medidas PDF ↗
                             </a>
                         </div>
@@ -295,7 +295,7 @@
                                         ✏️ Editar
                                     </button>
 
-                                    <a href="{{ route('urnas.hoja-medidas', $urna) }}" target="_blank"
+                                    <a href="{{ \Illuminate\Support\Facades\URL::signedRoute('urnas.hoja-medidas', ['urna' => $urna]) }}" target="_blank"
                                        class="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-xs font-bold">
                                         PDF ↗
                                     </a>

@@ -134,7 +134,7 @@
         <select name="urna_id" class="rounded-xl border-slate-300">
             <option value="">Todas las urnas</option>
             @foreach($urnas as $u)
-                <option value="{{ $u->id }}" {{ request('urna_id') == $u->id ? 'selected' : '' }}>{{ $u->modelo }} ({{ $u->codigo_sku }})</option>
+                <option value="{{ $u->getRouteKey() }}" {{ request('urna_id') === $u->getRouteKey() ? 'selected' : '' }}>{{ $u->modelo }} ({{ $u->codigo_sku }})</option>
             @endforeach
         </select>
 

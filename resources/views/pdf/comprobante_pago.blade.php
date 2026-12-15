@@ -1,9 +1,31 @@
 @php
     $expediente = $abono->expediente;
     $cliente = $expediente?->cliente;
+    $urna = $expediente?->urna;
+    $vehiculo = $expediente?->vehiculo;
+    $chofer = $expediente?->chofer;
     $totalServicio = (int) ($expediente?->valor_total_servicio ?? 0);
+    $precioUrna = (int) ($urna?->precio_venta ?? 0);
+    $montoServicioBase = max(0, $totalServicio - $precioUrna);
+    $ajustePrecioUrna = max(0, $precioUrna - $totalServicio);
     $cobertura = (int) ($expediente?->monto_cobertura_convenio ?? 0);
     $copago = max(0, $totalServicio - $cobertura);
+    $metadatosRuta = is_array($expediente?->metadatos_ruta_json) ? $expediente->metadatos_ruta_json : [];
+    $condicionesRuta = [];
+    foreach ([
+        'sector_rural' => 'Sector rural',
+        'requiere_escolta' => 'Requiere escolta',
+        'incluye_cruz' => 'Incluye cruz',
+        'incluye_polietileno_rural' => 'Incluye polietileno rural',
+    ] as $campo => $etiqueta) {
+        if (array_key_exists($campo, $metadatosRuta) && $metadatosRuta[$campo] !== null) {
+            $valor = $metadatosRuta[$campo];
+            $condicionesRuta[] = $etiqueta.': '.(is_bool($valor) ? ($valor ? 'Sí' : 'No') : (string) $valor);
+        }
+    }
+    if (isset($metadatosRuta['observaciones_chofer']) && trim((string) $metadatosRuta['observaciones_chofer']) !== '') {
+        $condicionesRuta[] = 'Observaciones del chofer: '.trim((string) $metadatosRuta['observaciones_chofer']);
+    }
     $abonosAnteriores = $expediente
         ? (int) $expediente->abonos
             ->filter(fn ($pago) => $pago->id !== $abono->id && $pago->fecha_pago?->lte($abono->fecha_pago))
@@ -178,7 +200,7 @@
         </span>
     </div>
 
-    <div class="section-title">Antecedentes del Contratante y del Servicio</div>
+    <div class="section-title">1. ANTECEDENTES DEL CONTRATANTE Y DEL SERVICIO</div>
     <table class="two-col">
         <tr>
             <td>
@@ -198,7 +220,7 @@
                     <tbody>
                         <tr><td class="label">Folio Expediente</td><td>{{ $expediente?->folio ?? '-' }}</td></tr>
                         <tr><td class="label">Fallecido + RUT</td><td>{{ $expediente?->fallecido?->nombre_completo ?? '-' }} · {{ $expediente?->fallecido?->rut ?? '-' }}</td></tr>
-                        <tr><td class="label">Modelo / SKU Urna</td><td>{{ $expediente?->urna?->modelo ?? '-' }} · {{ $expediente?->urna?->codigo_sku ?? '-' }}</td></tr>
+                        <tr><td class="label">Modelo / SKU Urna</td><td>{{ $urna?->modelo ?? '-' }} · {{ $urna?->codigo_sku ?? '-' }}</td></tr>
                         <tr><td class="label">Convenio Previsional</td><td>{{ $expediente?->convenio?->nombre ?? 'Particular' }}</td></tr>
                     </tbody>
                 </table>
@@ -206,7 +228,66 @@
         </tr>
     </table>
 
-    <div class="section-title">Detalle de la Operación</div>
+    <div class="section-title">2. DESGLOSE DE SERVICIOS Y PRESTACIONES CONTRATADAS</div>
+    <table class="detail">
+        <thead>
+            <tr>
+                <th>Servicio / Prestación</th>
+                <th>Descripción y condiciones</th>
+                <th class="right">Valor (CLP)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><strong>Urna / Cofre Funerario</strong></td>
+                <td>
+                    {{ $urna?->modelo ?? 'Urna no disponible' }}
+                    (SKU: {{ $urna?->codigo_sku ?? '-' }}, Color: {{ $urna?->color ?? '-' }},
+                    Medidas: {{ $urna?->largo_cm ?? '-' }}×{{ $urna?->ancho_cm ?? '-' }}×{{ $urna?->alto_cm ?? '-' }} cm)
+                </td>
+                <td class="amount">${{ number_format($precioUrna, 0, ',', '.') }}</td>
+            </tr>
+            <tr>
+                <td><strong>Servicio Ceremonial, Velatorio, Cortejo y Gestión Legal</strong></td>
+                <td>
+                    Tipo: {{ str_replace('_', ' ', $expediente?->tipo_servicio ?? '-') }}<br>
+                    Lugar de velatorio: {{ $expediente?->lugar_velatorio ?? '-' }}<br>
+                    Cementerio destino: {{ $expediente?->cementerio_destino ?? '-' }}<br>
+                    Cortejo: {{ $expediente?->fecha_cortejo?->format('d/m/Y H:i') ?? '-' }} hrs<br>
+                    Carroza: {{ $vehiculo?->marca_modelo ?? 'Sin asignar' }} · Patente {{ $vehiculo?->patente ?? '-' }}<br>
+                    Chofer: {{ $chofer?->name ?? 'Sin asignar' }}<br>
+                    Tramitación legal: Registro Civil y Seremi incluidos en el servicio.
+                    @if($expediente?->fallecido?->intervencion_sml)
+                        Gestión SML / Fiscalía registrada
+                        {{ $expediente->fallecido->numero_oficio_fiscalia ? '· Oficio '.$expediente->fallecido->numero_oficio_fiscalia : '' }}.
+                    @else
+                        Sin intervención SML registrada.
+                    @endif
+                </td>
+                <td class="amount">${{ number_format($montoServicioBase, 0, ',', '.') }}</td>
+            </tr>
+            @if($ajustePrecioUrna > 0)
+                <tr>
+                    <td><strong>Ajuste al valor total contratado</strong></td>
+                    <td>Regularización del valor de catálogo de la urna para respetar el total pactado del expediente.</td>
+                    <td class="amount">-${{ number_format($ajustePrecioUrna, 0, ',', '.') }}</td>
+                </tr>
+            @endif
+            @if($condicionesRuta !== [])
+                <tr>
+                    <td><strong>Implementos y Condiciones Especiales de Ruta</strong></td>
+                    <td>{{ implode(' · ', $condicionesRuta) }}<br><span class="muted">Incluidos en el servicio contratado.</span></td>
+                    <td class="amount">Incluido</td>
+                </tr>
+            @endif
+            <tr class="balance">
+                <td colspan="2"><strong>SUBTOTAL VALOR TOTAL DEL SERVICIO CONTRATADO</strong></td>
+                <td class="amount">${{ number_format($totalServicio, 0, ',', '.') }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title">3. DETALLE DE LA OPERACIÓN DE PAGO ACTUAL</div>
     <table class="detail">
         <thead>
             <tr>

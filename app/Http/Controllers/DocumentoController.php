@@ -41,7 +41,13 @@ class DocumentoController extends Controller
         }
 
         if ($request->filled('expediente_id')) {
-            $query->where('expediente_id', $request->expediente_id);
+            $expedienteToken = $request->query('expediente_id');
+            abort_unless(is_string($expedienteToken), 404);
+
+            $expediente = Expediente::resolveOpaqueKey($expedienteToken);
+            abort_unless($expediente !== null, 404);
+
+            $query->where('expediente_id', $expediente->getKey());
         }
 
         $documentos = $query->latest()->paginate(15)->withQueryString();
@@ -155,7 +161,13 @@ class DocumentoController extends Controller
         }
 
         if ($request->filled('expediente_id')) {
-            $query->where('expediente_id', $request->expediente_id);
+            $expedienteToken = $request->query('expediente_id');
+            abort_unless(is_string($expedienteToken), 404);
+
+            $expediente = Expediente::resolveOpaqueKey($expedienteToken);
+            abort_unless($expediente !== null, 404);
+
+            $query->where('expediente_id', $expediente->getKey());
         }
 
         if ($request->estado === 'visible') {
@@ -216,8 +228,10 @@ class DocumentoController extends Controller
         return back()->with('success', "Condolencia de \"{$remitente}\" eliminada correctamente.");
     }
 
-    public function condolenciasPdf(Expediente $expediente): Response
+    public function condolenciasPdf(Request $request, Expediente $expediente): Response
     {
+        abort_unless($request->hasValidSignature(), 403, 'Firma de enlace inválida o alterada.');
+
         $expediente->load(['fallecido', 'cliente', 'condolencias' => fn ($q) => $q->where('aprobado', true)->latest()]);
 
         BitacoraAuditoria::create([
