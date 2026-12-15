@@ -165,7 +165,14 @@ class FinanzaController extends Controller
 
     public function comprobantePdf(AbonoPago $abono): Response
     {
-        $abono->load(['expediente.cliente', 'expediente.fallecido', 'expediente.convenio']);
+        $abono->load([
+            'registradoPor',
+            'expediente.cliente',
+            'expediente.fallecido',
+            'expediente.convenio',
+            'expediente.urna',
+            'expediente.abonos' => fn ($query) => $query->where('estado_pago', 'VALIDO'),
+        ]);
 
         BitacoraAuditoria::create([
             'modulo' => 'Finanzas / PDF',

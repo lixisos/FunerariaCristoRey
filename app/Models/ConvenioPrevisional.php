@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use App\Traits\HasOpaqueRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ConvenioPrevisional extends Model
 {
-    use Auditable, SoftDeletes;
+    use Auditable, HasOpaqueRouteKey, SoftDeletes;
 
     protected $table = 'convenios_previsionales';
 

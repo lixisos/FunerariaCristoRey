@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use App\Traits\HasOpaqueRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Fallecido extends Model
 {
-    use SoftDeletes, Auditable;
+    use Auditable, HasOpaqueRouteKey, SoftDeletes;
 
     protected $table = 'fallecidos';
+
     protected $fillable = [
         'rut', 'nombre_completo', 'fecha_nacimiento', 'fecha_fallecimiento',
         'lugar_fallecimiento', 'comuna_defuncion', 'causa_muerte_preliminar',
@@ -26,6 +28,6 @@ class Fallecido extends Model
 
     public function expedientes()
     {
-    return $this->hasMany(Fallecido::class ? Expediente::class : Expediente::class, 'fallecido_id');
+        return $this->hasMany(Fallecido::class ? Expediente::class : Expediente::class, 'fallecido_id');
     }
 }

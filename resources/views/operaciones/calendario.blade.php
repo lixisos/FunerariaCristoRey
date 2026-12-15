@@ -73,7 +73,7 @@
                         <span class="font-bold {{ $cursor->month === $fechaBase->month ? 'text-slate-800' : 'text-slate-400' }}">{{ $cursor->day }}</span>
                         <div class="mt-1 space-y-1">
                             @foreach($eventosDia as $ev)
-                                <a href="{{ route('expedientes.show', $ev['expediente_id']) }}"
+                                <a href="{{ route('expedientes.show', $ev['expediente']) }}"
                                    class="block px-1.5 py-1 rounded border text-[10px] font-semibold truncate {{ $ev['color'] }}">
                                     {{ $ev['fecha']->format('H:i') }} {{ \App\Support\Etiquetas::texto($ev['tipo']) }} ({{ $ev['folio'] }})
                                 </a>
@@ -97,7 +97,7 @@
                             <p class="font-bold text-base">{{ $ev['titulo'] }}</p>
                             <p class="text-xs opacity-90">📍 {{ $ev['lugar'] }} &nbsp;|&nbsp; 🚐 Vehículo: {{ $ev['vehiculo'] }} &nbsp;|&nbsp; 👤 Chofer: {{ $ev['chofer'] }}</p>
                         </div>
-                        <a href="{{ route('expedientes.show', $ev['expediente_id']) }}" class="px-4 py-2 bg-white text-indigo-950 text-xs font-bold rounded-xl shadow-sm shrink-0 text-center">
+                        <a href="{{ route('expedientes.show', $ev['expediente']) }}" class="px-4 py-2 bg-white text-indigo-950 text-xs font-bold rounded-xl shadow-sm shrink-0 text-center">
                             Abrir Expediente →
                         </a>
                     </div>

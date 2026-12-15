@@ -36,10 +36,7 @@ class DashboardController extends Controller
                  COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' THEN monto_cobertura_convenio ELSE 0 END), 0) AS convenios_total,
                  SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND convenio_id IS NOT NULL THEN 1 ELSE 0 END) AS servicios_con_convenio,
                  COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' THEN saldo_pendiente ELSE 0 END), 0) AS saldo_por_cobrar,
-                 SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND saldo_pendiente > 0 THEN 1 ELSE 0 END) AS cantidad_deudores,
-                 SUM(CASE WHEN estado_expediente = 'CERRADO' THEN 1 ELSE 0 END) AS completados,
-                 SUM(CASE WHEN estado_expediente = 'EN_PROCESO' THEN 1 ELSE 0 END) AS en_proceso,
-                 SUM(CASE WHEN estado_expediente = 'ABIERTO' THEN 1 ELSE 0 END) AS pendientes",
+                 SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND saldo_pendiente > 0 THEN 1 ELSE 0 END) AS cantidad_deudores",
                 [$inicioMes, $finMes, $inicioMesAnterior, $inicioMes, $inicioMes, $finMes]
             )
             ->first();
@@ -57,27 +54,19 @@ class DashboardController extends Controller
         $saldoPorCobrar = (int) ($expResumen->saldo_por_cobrar ?? 0);
         $cantidadDeudores = (int) ($expResumen->cantidad_deudores ?? 0);
 
-        $estadosStats = [
-            'completados' => (int) ($expResumen->completados ?? 0),
-            'en_proceso' => (int) ($expResumen->en_proceso ?? 0),
-            'pendientes' => (int) ($expResumen->pendientes ?? 0),
-        ];
-
         // 2. Ingresos en caja y desglose por medio de pago
         $abonosResumen = DB::table('abonos_pagos')
             ->whereNull('deleted_at')
             ->where('estado_pago', 'VALIDO')
             ->selectRaw(
                 'COALESCE(SUM(CASE WHEN fecha_pago >= ? AND fecha_pago < ? THEN monto_abonado ELSE 0 END), 0) AS ingresos_mes,
-                 SUM(CASE WHEN fecha_pago >= ? AND fecha_pago < ? THEN 1 ELSE 0 END) AS comprobantes_mes,
-                 COALESCE(SUM(monto_abonado), 0) AS ingresos_total',
+                 SUM(CASE WHEN fecha_pago >= ? AND fecha_pago < ? THEN 1 ELSE 0 END) AS comprobantes_mes',
                 [$inicioMes, $finMes, $inicioMes, $finMes]
             )
             ->first();
 
         $ingresosMes = (int) ($abonosResumen->ingresos_mes ?? 0);
         $comprobantesMes = (int) ($abonosResumen->comprobantes_mes ?? 0);
-        $ingresosTotal = (int) ($abonosResumen->ingresos_total ?? 0);
 
         $pagosPorMetodo = DB::table('abonos_pagos')
             ->whereNull('deleted_at')
@@ -115,7 +104,6 @@ class DashboardController extends Controller
             ->orderBy('name')
             ->get();
         $personalActivo = $personal->where('en_vacaciones', false);
-        $personalAusente = $personal->where('en_vacaciones', true);
 
         // 5. Expedientes activos y alertas críticas reales
         $expedientesActivos = Expediente::with(['fallecido', 'cliente', 'vehiculo', 'chofer', 'ayudante', 'convenio'])
@@ -134,74 +122,7 @@ class DashboardController extends Controller
                 && empty($exp->fallecido?->numero_oficio_fiscalia)
         );
 
-        // 6. Evolución últimos 6 meses (cantidad y facturación)
-        $desdeSeisMeses = now()->subMonths(5)->startOfMonth();
-        $monthExpr = match (DB::getDriverName()) {
-            'pgsql' => "TO_CHAR(created_at, 'YYYY-MM')",
-            'sqlite' => "strftime('%Y-%m', created_at)",
-            default => "DATE_FORMAT(created_at, '%Y-%m')",
-        };
-
-        $conteosPorMes = DB::table('expedientes')
-            ->whereNull('deleted_at')
-            ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
-            ->where('created_at', '>=', $desdeSeisMeses)
-            ->where('created_at', '<', $finMes)
-            ->selectRaw("{$monthExpr} AS ym, COUNT(*) AS total, COALESCE(SUM(valor_total_servicio), 0) AS monto")
-            ->groupByRaw($monthExpr)
-            ->get()
-            ->keyBy('ym');
-
-        $mesesLabels = [];
-        $mesesValores = [];
-        $mesesMontos = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $fecha = now()->subMonths($i);
-            $ym = $fecha->format('Y-m');
-            $mesesLabels[] = ucfirst($fecha->locale('es')->isoFormat('MMM YYYY'));
-            $mesesValores[] = (int) ($conteosPorMes[$ym]->total ?? 0);
-            $mesesMontos[] = (int) ($conteosPorMes[$ym]->monto ?? 0);
-        }
-
-        // 7. Convenios previsionales (cantidad + monto bonificado)
-        $conveniosDetalle = DB::table('expedientes')
-            ->leftJoin('convenios_previsionales', 'expedientes.convenio_id', '=', 'convenios_previsionales.id')
-            ->whereNull('expedientes.deleted_at')
-            ->where('expedientes.estado_expediente', '!=', 'ANULADO_INACTIVO')
-            ->selectRaw(
-                "CASE
-                    WHEN UPPER(COALESCE(convenios_previsionales.nombre, '')) LIKE '%IPS%' THEN 'IPS'
-                    WHEN UPPER(COALESCE(convenios_previsionales.nombre, '')) LIKE '%AFP%' THEN 'AFP'
-                    WHEN UPPER(COALESCE(convenios_previsionales.nombre, '')) LIKE '%DIPRECA%' THEN 'Dipreca'
-                    WHEN UPPER(COALESCE(convenios_previsionales.nombre, '')) LIKE '%CAPREDENA%' THEN 'Capredena'
-                    ELSE 'Particular'
-                 END AS grupo,
-                 COUNT(*) AS cantidad,
-                 COALESCE(SUM(expedientes.monto_cobertura_convenio), 0) AS monto_total"
-            )
-            ->groupBy('grupo')
-            ->get()
-            ->keyBy('grupo');
-
-        $conveniosStats = [
-            'IPS' => (int) ($conveniosDetalle['IPS']->cantidad ?? 0),
-            'AFP' => (int) ($conveniosDetalle['AFP']->cantidad ?? 0),
-            'Dipreca' => (int) ($conveniosDetalle['Dipreca']->cantidad ?? 0),
-            'Capredena' => (int) ($conveniosDetalle['Capredena']->cantidad ?? 0),
-            'Particular' => (int) ($conveniosDetalle['Particular']->cantidad ?? 0),
-        ];
-
-        $conveniosMontos = [
-            'IPS' => (int) ($conveniosDetalle['IPS']->monto_total ?? 0),
-            'AFP' => (int) ($conveniosDetalle['AFP']->monto_total ?? 0),
-            'Dipreca' => (int) ($conveniosDetalle['Dipreca']->monto_total ?? 0),
-            'Capredena' => (int) ($conveniosDetalle['Capredena']->monto_total ?? 0),
-            'Particular' => (int) ($conveniosDetalle['Particular']->monto_total ?? 0),
-        ];
-
-        $totalExpCount = max(1, array_sum($conveniosStats));
-
-        // 8. Últimos servicios, cobranzas pendientes y stock crítico
+        // 6. Últimos servicios, cobranzas pendientes y stock crítico
         $ultimosServicios = Expediente::with(['fallecido', 'convenio'])
             ->latest()
             ->take(5)
@@ -257,7 +178,6 @@ class DashboardController extends Controller
             'serviciosConConvenio',
             'ingresosMes',
             'comprobantesMes',
-            'ingresosTotal',
             'pagosPorMetodo',
             'saldoPorCobrar',
             'cantidadDeudores',
@@ -273,17 +193,9 @@ class DashboardController extends Controller
             'vehiculosMantencion',
             'personal',
             'personalActivo',
-            'personalAusente',
             'expedientesActivos',
             'alertasSeremi',
             'alertasSmlSinOficio',
-            'mesesLabels',
-            'mesesValores',
-            'mesesMontos',
-            'conveniosStats',
-            'conveniosMontos',
-            'totalExpCount',
-            'estadosStats',
             'ultimosServicios',
             'cobranzasPendientes',
             'urnasStockCritico',

@@ -3,14 +3,16 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use App\Traits\HasOpaqueRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Expediente extends Model
 {
-    use SoftDeletes, Auditable;
+    use Auditable, HasOpaqueRouteKey, SoftDeletes;
 
     protected $table = 'expedientes';
+
     protected $fillable = [
         'folio', 'cliente_id', 'fallecido_id', 'urna_id', 'vehiculo_id',
         'chofer_id', 'convenio_id', 'tipo_servicio', 'lugar_velatorio',
@@ -32,14 +34,53 @@ class Expediente extends Model
         'fecha_vencimiento_pago' => 'date',
     ];
 
-    public function cliente() { return $this->belongsTo(Cliente::class, 'cliente_id'); }
-    public function fallecido() { return $this->belongsTo(Fallecido::class, 'fallecido_id'); }
-    public function urna() { return $this->belongsTo(Urna::class, 'urna_id'); }
-    public function vehiculo() { return $this->belongsTo(Vehiculo::class, 'vehiculo_id'); }
-    public function chofer() { return $this->belongsTo(User::class, 'chofer_id'); }
-    public function ayudante() { return $this-> belongsTo(User::class, 'ayudante_id'); }
-    public function convenio() { return $this->belongsTo(ConvenioPrevisional::class, 'convenio_id'); }
-    public function documentos() { return $this->hasMany(DocumentoExpediente::class, 'expediente_id'); }
-    public function abonos() { return $this->hasMany(AbonoPago::class, 'expediente_id'); }
-    public function condolencias() { return $this->hasMany(Condolencia::class, 'expediente_id'); }
+    public function cliente()
+    {
+        return $this->belongsTo(Cliente::class, 'cliente_id');
+    }
+
+    public function fallecido()
+    {
+        return $this->belongsTo(Fallecido::class, 'fallecido_id');
+    }
+
+    public function urna()
+    {
+        return $this->belongsTo(Urna::class, 'urna_id');
+    }
+
+    public function vehiculo()
+    {
+        return $this->belongsTo(Vehiculo::class, 'vehiculo_id');
+    }
+
+    public function chofer()
+    {
+        return $this->belongsTo(User::class, 'chofer_id');
+    }
+
+    public function ayudante()
+    {
+        return $this->belongsTo(User::class, 'ayudante_id');
+    }
+
+    public function convenio()
+    {
+        return $this->belongsTo(ConvenioPrevisional::class, 'convenio_id');
+    }
+
+    public function documentos()
+    {
+        return $this->hasMany(DocumentoExpediente::class, 'expediente_id');
+    }
+
+    public function abonos()
+    {
+        return $this->hasMany(AbonoPago::class, 'expediente_id');
+    }
+
+    public function condolencias()
+    {
+        return $this->hasMany(Condolencia::class, 'expediente_id');
+    }
 }

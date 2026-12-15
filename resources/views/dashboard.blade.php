@@ -35,6 +35,14 @@
         </div>
     </section>
 
+    @if(Auth::user()->tieneRol(['admin', 'finanzas']))
+        <a href="{{ route('reportes.index') }}"
+           class="flex items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3 text-sm font-bold text-indigo-900 hover:bg-indigo-100 transition">
+            <span>Ver gráficos y reportes gerenciales completos</span>
+            <span aria-hidden="true">→</span>
+        </a>
+    @endif
+
     <!-- 2. FILA DE 6 TARJETAS KPI CON DESGLOSE NUMÉRICO REAL -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <!-- KPI 1: Servicios -->
@@ -49,9 +57,6 @@
                 </div>
                 <p class="text-[11px] text-slate-500 mt-1">
                     Mes anterior: <strong class="text-slate-700">{{ $serviciosMesAnterior }}</strong>
-                </p>
-                <p class="text-[11px] text-slate-500">
-                    Estado actual: {{ $estadosStats['pendientes'] }} abiertos · {{ $estadosStats['en_proceso'] }} en curso
                 </p>
             </div>
         </div>
@@ -87,13 +92,13 @@
         <!-- KPI 4: Convenios IPS / AFP -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Cobertura acumulada</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Cobertura previsional histórica</span>
                 <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-bold">🏛️</span>
             </div>
             <div>
                 <span class="text-xl font-extrabold text-indigo-900 block">${{ number_format($coberturaConveniosTotal, 0, ',', '.') }}</span>
                 <p class="text-[11px] text-slate-500 mt-1">
-                    {{ $serviciosConConvenio }} de {{ $serviciosActivosTotal }} servicios históricos
+                    {{ $serviciosConConvenio }} de {{ $serviciosActivosTotal }} servicios activos históricos
                 </p>
             </div>
         </div>
@@ -243,68 +248,7 @@
         </div>
     </section>
 
-    <!-- 4. FILA DE 3 GRÁFICOS ANALÍTICOS CON CIFRAS EXPLÍCITAS -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Gráfico 1: Evolución Semestral -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <h3 class="font-bold text-sm text-slate-800">📊 Servicios por mes <span class="text-xs font-normal text-slate-400">(Últimos 6 meses)</span></h3>
-                <p class="text-[11px] text-slate-500 mb-3">
-                    Total semestre: <strong>{{ array_sum($mesesValores) }}</strong> servicios · Facturado: <strong>${{ number_format(array_sum($mesesMontos), 0, ',', '.') }}</strong>
-                </p>
-            </div>
-            <div class="h-44">
-                <canvas id="chartServiciosMes"></canvas>
-            </div>
-        </div>
-
-        <!-- Gráfico 2: Convenios Previsionales con Montos -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <h3 class="font-bold text-sm text-slate-800">🏛️ Distribución por Convenio Previsional</h3>
-                <p class="text-[11px] text-slate-500 mb-2">Cantidad de servicios y monto total cubierto por institución</p>
-            </div>
-            <div class="h-36 flex items-center justify-center">
-                <canvas id="chartConvenios"></canvas>
-            </div>
-            <div class="grid grid-cols-2 gap-x-4 gap-y-1 pt-2 mt-2 border-t border-slate-100 text-[11px]">
-                @foreach($conveniosMontos as $nombreConv => $montoConv)
-                    <div class="flex justify-between">
-                        <span class="text-slate-600">{{ $nombreConv }} ({{ $conveniosStats[$nombreConv] }}):</span>
-                        <strong class="text-slate-800">${{ number_format($montoConv, 0, ',', '.') }}</strong>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        <!-- Gráfico 3: Estado de Expedientes y Salud Financiera -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
-            <div>
-                <h3 class="font-bold text-sm text-slate-800">🕒 Estado de Expedientes y Cartera</h3>
-                <p class="text-[11px] text-slate-500 mb-2">Desglose operativo y avance de recuperación de ingresos</p>
-            </div>
-            <div class="h-36 flex items-center justify-center">
-                <canvas id="chartEstados"></canvas>
-            </div>
-            @php
-                $baseCartera = max(1, $facturadoTotal);
-                $pctRecaudado = min(100, (int) round(($ingresosTotal / $baseCartera) * 100));
-                $pctConvenios = min(100 - $pctRecaudado, (int) round(($coberturaConveniosTotal / $baseCartera) * 100));
-            @endphp
-            <div class="pt-2 mt-2 border-t border-slate-100 space-y-1.5 text-[11px]">
-                <div class="flex justify-between text-slate-600">
-                    <span>Caja: <strong>{{ $pctRecaudado }}%</strong> · Convenios: <strong>{{ $pctConvenios }}%</strong></span>
-                    <span>Por cobrar: <strong class="text-amber-700">${{ number_format($saldoPorCobrar, 0, ',', '.') }}</strong></span>
-                </div>
-                <div class="w-full h-2.5 rounded-full bg-amber-100 overflow-hidden flex">
-                    <div class="bg-emerald-500 h-full" style="width: {{ $pctRecaudado }}%" title="Recaudado en caja"></div>
-                    <div class="bg-indigo-500 h-full" style="width: {{ $pctConvenios }}%" title="Cubierto por convenios"></div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 5. TABLAS OPERATIVAS: ÚLTIMOS SERVICIOS + COBRANZAS + INVENTARIO DETALLADO -->
+    <!-- 4. TABLAS OPERATIVAS: ÚLTIMOS SERVICIOS + COBRANZAS + INVENTARIO DETALLADO -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- Tabla 1: Últimos servicios registrados -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 overflow-x-auto">
@@ -419,7 +363,7 @@
         </div>
     </section>
 
-    <!-- 6. FILA INFERIOR: RECAUDACIÓN Y BITÁCORA + PERSONAL EN TURNO + FLOTA -->
+    <!-- 5. FILA INFERIOR: RECAUDACIÓN Y BITÁCORA + PERSONAL EN TURNO + FLOTA -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- Panel 1: Desglose de Caja por Medio de Pago + Bitácora -->
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
@@ -531,88 +475,4 @@
         </div>
     </section>
 
-    <!-- Scripts de Gráficos (Chart.js) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            new Chart(document.getElementById('chartServiciosMes'), {
-                type: 'bar',
-                data: {
-                    labels: @json($mesesLabels),
-                    datasets: [{
-                        label: 'Servicios realizados',
-                        data: @json($mesesValores),
-                        backgroundColor: '#5c4db8',
-                        borderRadius: 6,
-                        barThickness: 24
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
-                        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
-                    }
-                }
-            });
-
-            @php
-                $totalConv = max(1, array_sum($conveniosStats));
-                $labelsConv = [];
-                foreach ($conveniosStats as $k => $v) {
-                    $pct = round(($v / $totalConv) * 100);
-                    $labelsConv[] = "{$k}: {$v} ({$pct}%)";
-                }
-
-                $totalEst = max(1, $estadosStats['completados'] + $estadosStats['en_proceso'] + $estadosStats['pendientes']);
-                $labelsEst = [
-                    'Completados: ' . $estadosStats['completados'] . ' (' . round(($estadosStats['completados'] / $totalEst) * 100) . '%)',
-                    'En proceso: ' . $estadosStats['en_proceso'] . ' (' . round(($estadosStats['en_proceso'] / $totalEst) * 100) . '%)',
-                    'Abiertos: ' . $estadosStats['pendientes'] . ' (' . round(($estadosStats['pendientes'] / $totalEst) * 100) . '%)',
-                ];
-            @endphp
-
-            new Chart(document.getElementById('chartConvenios'), {
-                type: 'doughnut',
-                data: {
-                    labels: @json($labelsConv),
-                    datasets: [{
-                        data: @json(array_values($conveniosStats)),
-                        backgroundColor: ['#4f46e5', '#8b5cf6', '#f59e0b', '#ec4899', '#94a3b8'],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%',
-                    plugins: {
-                        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10.5 } } }
-                    }
-                }
-            });
-
-            new Chart(document.getElementById('chartEstados'), {
-                type: 'doughnut',
-                data: {
-                    labels: @json($labelsEst),
-                    datasets: [{
-                        data: [{{ $estadosStats['completados'] }}, {{ $estadosStats['en_proceso'] }}, {{ $estadosStats['pendientes'] }}],
-                        backgroundColor: ['#10b981', '#6366f1', '#f59e0b'],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%',
-                    plugins: {
-                        legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10.5 } } }
-                    }
-                }
-            });
-        });
-    </script>
 </x-app-layout>

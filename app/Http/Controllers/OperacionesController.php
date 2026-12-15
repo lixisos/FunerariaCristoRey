@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Cliente;
 use App\Models\Expediente;
 use App\Models\Fallecido;
+use App\Rules\RutChileno;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -53,7 +56,7 @@ class OperacionesController extends Controller
                     'titulo' => "Instalación — {$exp->fallecido->nombre_completo}",
                     'lugar' => $exp->lugar_velatorio,
                     'folio' => $exp->folio,
-                    'expediente_id' => $exp->id,
+                    'expediente' => $exp,
                     'vehiculo' => $exp->vehiculo->patente ?? 'Sin asignar',
                     'chofer' => $exp->chofer->name ?? 'Pendiente',
                 ]);
@@ -67,7 +70,7 @@ class OperacionesController extends Controller
                     'titulo' => "Inicio Velatorio — {$exp->fallecido->nombre_completo}",
                     'lugar' => $exp->lugar_velatorio,
                     'folio' => $exp->folio,
-                    'expediente_id' => $exp->id,
+                    'expediente' => $exp,
                     'vehiculo' => $exp->vehiculo->patente ?? 'Sin asignar',
                     'chofer' => $exp->chofer->name ?? 'Pendiente',
                 ]);
@@ -81,7 +84,7 @@ class OperacionesController extends Controller
                     'titulo' => "Misa / Responso — {$exp->fallecido->nombre_completo}",
                     'lugar' => $exp->lugar_misa ?: $exp->lugar_velatorio,
                     'folio' => $exp->folio,
-                    'expediente_id' => $exp->id,
+                    'expediente' => $exp,
                     'vehiculo' => $exp->vehiculo->patente ?? 'Sin asignar',
                     'chofer' => $exp->chofer->name ?? 'Pendiente',
                 ]);
@@ -96,7 +99,7 @@ class OperacionesController extends Controller
                     'titulo' => ($esCremacion ? 'Cremación' : 'Cortejo y Funeral')." — {$exp->fallecido->nombre_completo}",
                     'lugar' => $exp->cementerio_destino,
                     'folio' => $exp->folio,
-                    'expediente_id' => $exp->id,
+                    'expediente' => $exp,
                     'vehiculo' => $exp->vehiculo->patente ?? 'Sin asignar',
                     'chofer' => $exp->chofer->name ?? 'Pendiente',
                 ]);
@@ -110,7 +113,7 @@ class OperacionesController extends Controller
                     'titulo' => "Retiro / Traslado — {$exp->fallecido->nombre_completo}",
                     'lugar' => $exp->cementerio_destino,
                     'folio' => $exp->folio,
-                    'expediente_id' => $exp->id,
+                    'expediente' => $exp,
                     'vehiculo' => $exp->vehiculo->patente ?? 'Sin asignar',
                     'chofer' => $exp->chofer->name ?? 'Pendiente',
                 ]);
@@ -127,9 +130,9 @@ class OperacionesController extends Controller
             $eventosFiltrados = $eventosFiltrados->where('tipo', $tipoFiltro)->values();
         }
 
-        $paginaActual = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $paginaActual = Paginator::resolveCurrentPage();
         $porPagina = 8;
-        $eventosPaginados = new \Illuminate\Pagination\LengthAwarePaginator(
+        $eventosPaginados = new LengthAwarePaginator(
             $eventosFiltrados->forPage($paginaActual, $porPagina)->values(),
             $eventosFiltrados->count(),
             $porPagina,
@@ -148,7 +151,6 @@ class OperacionesController extends Controller
             'eventos'
         ));
     }
-
 
     public function clientes(Request $request): View
     {
@@ -181,7 +183,7 @@ class OperacionesController extends Controller
     public function storeCliente(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'rut' => ['required', 'string', 'max:15', new \App\Rules\RutChileno],
+            'rut' => ['required', 'string', 'max:15', new RutChileno],
             'nombre_completo' => ['required', 'string', 'min:5', 'max:150', 'regex:/^[\pL\s\.\-\']+$/u'],
             'direccion' => 'required|string|min:5|max:255',
             'comuna' => ['required', 'string', 'min:3', 'max:80', 'regex:/^[\pL\s\.\-]+$/u'],
@@ -189,7 +191,7 @@ class OperacionesController extends Controller
             'email' => 'nullable|email|max:120',
         ]);
 
-        $rutFormateado = \App\Rules\RutChileno::formatear($data['rut']);
+        $rutFormateado = RutChileno::formatear($data['rut']);
 
         Cliente::updateOrCreate(
             ['rut' => $rutFormateado],
@@ -205,6 +207,7 @@ class OperacionesController extends Controller
 
         return back()->with('success', "Ficha de cliente {$data['nombre_completo']} guardada correctamente.");
     }
+
     public function destroyCliente(Cliente $cliente): RedirectResponse
     {
         $tieneExpedientesActivos = $cliente->expedientes()
@@ -256,7 +259,7 @@ class OperacionesController extends Controller
     public function updateFallecido(Request $request, Fallecido $fallecido)
     {
         $data = $request->validate([
-            'rut' => ['nullable', 'string', 'max:15', new \App\Rules\RutChileno],
+            'rut' => ['nullable', 'string', 'max:15', new RutChileno],
             'nombre_completo' => ['required', 'string', 'min:5', 'max:150', 'regex:/^[\pL\s\.\-\']+$/u'],
             'fecha_fallecimiento' => 'required|date|after_or_equal:2020-01-01|before_or_equal:2035-12-31',
             'lugar_fallecimiento' => 'required|string|min:3|max:180',
@@ -270,7 +273,7 @@ class OperacionesController extends Controller
         ]);
 
         $fallecido->update([
-            'rut' => \App\Rules\RutChileno::formatear($data['rut'] ?? null),
+            'rut' => RutChileno::formatear($data['rut'] ?? null),
             'nombre_completo' => $data['nombre_completo'],
             'fecha_fallecimiento' => $data['fecha_fallecimiento'],
             'lugar_fallecimiento' => $data['lugar_fallecimiento'],
@@ -285,5 +288,4 @@ class OperacionesController extends Controller
 
         return back()->with('success', "Ficha de Registro Civil de {$fallecido->nombre_completo} actualizada.");
     }
-
 }

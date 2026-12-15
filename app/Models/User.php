@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use App\Traits\HasOpaqueRouteKey;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use Auditable, HasFactory, Notifiable, SoftDeletes;
+    use Auditable, HasFactory, HasOpaqueRouteKey, Notifiable, SoftDeletes;
 
     /** @var list<string>|null */
     private ?array $delegatedRoleSlugs = null;
