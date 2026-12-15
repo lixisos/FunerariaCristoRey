@@ -57,6 +57,7 @@ class FunerariaModulosTest extends TestCase
             '/clientes' => 'operaciones.clientes',
             '/fallecidos' => 'operaciones.fallecidos',
             '/finanzas' => 'finanzas.index',
+            '/reportes' => 'reportes.index',
             '/cobranzas' => 'finanzas.cobranzas',
             '/convenios' => 'finanzas.convenios',
             '/documentos' => 'documentos.index',
@@ -115,6 +116,66 @@ class FunerariaModulosTest extends TestCase
             'fecha_fin' => $periodo,
         ]))
             ->assertSessionHasErrors('fecha_fin');
+    }
+
+    public function test_reports_module_is_role_restricted_and_reuses_filtered_exports(): void
+    {
+        $desde = now()->startOfMonth()->toDateString();
+        $hasta = now()->toDateString();
+
+        $this->actingAs($this->finanzas)
+            ->get(route('reportes.index', ['desde' => $desde, 'hasta' => $hasta]))
+            ->assertOk()
+            ->assertViewIs('reportes.index')
+            ->assertSee('Ventas y Recaudación por Mes')
+            ->assertSee('Cobertura IPS / AFP')
+            ->assertSee('$1.070.000')
+            ->assertSee(route('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]));
+
+        $this->actingAs($this->bodega)
+            ->get(route('reportes.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('reportes.index', [
+                'desde' => now()->addDay()->toDateString(),
+                'hasta' => $hasta,
+            ]))
+            ->assertSessionHasErrors('hasta');
+
+        $csvResponse = $this->actingAs($this->admin)
+            ->get(route('reportes.exportar.csv', ['desde' => $desde, 'hasta' => $hasta]))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->assertStringContainsString('EXP-2026-0001', $csvResponse->streamedContent());
+
+        $this->actingAs($this->admin)
+            ->get(route('reportes.exportar.pdf', ['desde' => $desde, 'hasta' => $hasta]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_public_urna_hash_resolves_without_exposing_internal_price(): void
+    {
+        $urna = Urna::where('estado_urna', 'HABILITADO')->firstOrFail();
+        $urna->update(['precio_compra' => 987654]);
+        $urlPublica = route('publico.urna.hash', $urna->hash_publico);
+
+        $this->assertSame(
+            substr(hash('sha256', $urna->id.'|'.$urna->codigo_sku.'|'.config('app.key')), 0, 16),
+            $urna->hash_publico
+        );
+        $this->assertStringContainsString("/catalogo/urna/{$urna->hash_publico}", $urlPublica);
+        $this->assertStringNotContainsString("/catalogo/urna/{$urna->id}", $urlPublica);
+
+        $this->get($urlPublica)
+            ->assertOk()
+            ->assertViewIs('publico.urna_detalle')
+            ->assertSee($urna->modelo)
+            ->assertDontSee('987.654');
+
+        $this->get(route('publico.urna.hash', 'not-a-hash'))->assertNotFound();
     }
 
     public function test_webpay_sandbox_records_payment_and_blocks_direct_webpay_abonos(): void
@@ -311,9 +372,10 @@ class FunerariaModulosTest extends TestCase
     {
         $this->get('/dashboard')->assertRedirect('/login');
 
-        foreach (['/usuarios', '/roles', '/bitacora', '/notificaciones', '/finanzas', '/urnas', '/documentos'] as $uri) {
+        foreach (['/usuarios', '/roles', '/bitacora', '/notificaciones', '/finanzas', '/urnas', '/documentos', '/reportes'] as $uri) {
             $this->actingAs($this->chofer)->get($uri)->assertForbidden();
         }
+        $this->actingAs($this->chofer)->get('/dashboard/exportar/excel')->assertForbidden();
 
         $this->actingAs($this->chofer)->get('/vehiculos')->assertOk()->assertViewIs('vehiculos.index');
         $this->actingAs($this->chofer)->get('/expedientes')->assertOk();
@@ -326,6 +388,7 @@ class FunerariaModulosTest extends TestCase
         $this->actingAs($this->finanzas)->get('/urnas')->assertForbidden();
         $this->actingAs($this->finanzas)->get('/usuarios')->assertForbidden();
         $this->actingAs($this->finanzas)->get('/convenios')->assertOk();
+        $this->actingAs($this->finanzas)->get('/reportes')->assertOk();
     }
 
     public function test_vehicle_state_change_and_assignment_audit_without_database_errors(): void

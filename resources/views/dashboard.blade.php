@@ -1,5 +1,5 @@
 <x-app-layout>
-    <!-- 1. HERO BANNER CON RELOJ EN VIVO Y RESUMEN OPERATIVO DE CASA MATRIZ -->
+    <!-- 1. Bienvenida y reloj en vivo -->
     <section class="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#231b59] via-[#34287d] to-[#4838a3] text-white shadow-lg"
              x-data="{
                  hora: '',
@@ -20,106 +20,60 @@
 
         <div class="relative z-10 p-6 sm:px-8 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1.5">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold text-violet-100">
-                    Panel de Control Gerencial · Casa Matriz Calle Manuel Blanco, Temuco
-                </span>
                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
                     Bienvenido, {{ Auth::user()->name }}
                 </h1>
-                <p class="text-xs sm:text-sm text-indigo-200">
-                    Estado general en tiempo real: <strong>{{ $expedientesActivos->count() }}</strong> servicios activos en curso,
-                    <strong>{{ $urnasDisponibles }}</strong> urnas en inventario y <strong>{{ $personalActivo->count() }}</strong> colaboradores disponibles hoy.
+                <p class="text-sm text-indigo-200">
+                    Casa Matriz Calle Manuel Blanco, Temuco
                 </p>
             </div>
 
             <div class="lg:text-right space-y-1 shrink-0 bg-white/10 backdrop-blur-sm px-4 py-3 rounded-xl border border-white/15">
                 <p class="text-xs text-indigo-200" x-text="fecha"></p>
                 <p class="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono" x-text="hora"></p>
-                <div class="flex lg:justify-end gap-2 pt-1">
-                    <a href="{{ route('expedientes.index') }}" class="px-3 py-1 rounded-lg bg-white text-indigo-950 text-xs font-bold hover:bg-indigo-50 transition">
-                        + Nuevo Expediente
-                    </a>
-                    <a href="{{ route('finanzas.index') }}" class="px-3 py-1 rounded-lg bg-indigo-500/40 border border-white/25 text-white text-xs font-semibold hover:bg-indigo-500/60 transition">
-                        Registrar Abono
-                    </a>
-                </div>
             </div>
         </div>
-    </section>
-
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <form method="GET" class="flex flex-col lg:flex-row lg:items-end gap-3">
-            <div class="mr-auto">
-                <h2 class="font-bold text-sm text-slate-800">Reporte integral</h2>
-                <p class="text-xs text-slate-500">Selecciona el período para exportar ventas, clientes, urnas, convenios y detalles.</p>
-            </div>
-            <label class="text-xs font-semibold text-slate-600">
-                Desde
-                <input type="date" name="fecha_inicio" required
-                       value="{{ request('fecha_inicio', now()->startOfYear()->toDateString()) }}"
-                       class="mt-1 block rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            </label>
-            <label class="text-xs font-semibold text-slate-600">
-                Hasta
-                <input type="date" name="fecha_fin" required
-                       value="{{ request('fecha_fin', now()->toDateString()) }}"
-                       class="mt-1 block rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            </label>
-            <button type="submit" formaction="{{ route('dashboard.exportar.excel') }}"
-                    class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">
-                Exportar CSV para Excel
-            </button>
-            <button type="submit" formaction="{{ route('dashboard.exportar.pdf') }}"
-                    class="px-4 py-2 rounded-lg bg-indigo-700 text-white text-xs font-bold hover:bg-indigo-800 transition">
-                Exportar PDF
-            </button>
-        </form>
-        @error('fecha_inicio')
-            <p class="mt-2 text-xs text-rose-700">{{ $message }}</p>
-        @enderror
-        @error('fecha_fin')
-            <p class="mt-2 text-xs text-rose-700">{{ $message }}</p>
-        @enderror
     </section>
 
     <!-- 2. FILA DE 6 TARJETAS KPI CON DESGLOSE NUMÉRICO REAL -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <!-- KPI 1: Servicios -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Servicios del mes</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Servicios · {{ now()->locale('es')->translatedFormat('F Y') }}</span>
                 <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold">📋</span>
             </div>
             <div>
                 <div class="flex items-baseline gap-2">
                     <span class="text-2xl font-extrabold text-slate-900">{{ $serviciosMes }}</span>
-                    <span class="text-[11px] font-semibold text-slate-500">({{ $serviciosActivosTotal }} acumulados)</span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Mes anterior: <strong class="text-slate-700">{{ $serviciosMesAnterior }}</strong> ·
-                    {{ $estadosStats['pendientes'] }} abiertos / {{ $estadosStats['en_proceso'] }} en curso
+                    Mes anterior: <strong class="text-slate-700">{{ $serviciosMesAnterior }}</strong>
+                </p>
+                <p class="text-[11px] text-slate-500">
+                    Estado actual: {{ $estadosStats['pendientes'] }} abiertos · {{ $estadosStats['en_proceso'] }} en curso
                 </p>
             </div>
         </div>
 
         <!-- KPI 2: Facturación Contratada -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Contratado mes</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Contratado · {{ now()->locale('es')->translatedFormat('F Y') }}</span>
                 <span class="w-8 h-8 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-sm font-bold">📑</span>
             </div>
             <div>
                 <span class="text-xl font-extrabold text-slate-900 block">${{ number_format($facturadoMes, 0, ',', '.') }}</span>
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Ticket prom.: <strong class="text-slate-700">${{ number_format($ticketPromedio, 0, ',', '.') }}</strong> · {{ $familiasAtendidas }} familias
+                    Ticket histórico: <strong class="text-slate-700">${{ number_format($ticketPromedio, 0, ',', '.') }}</strong>
                 </p>
             </div>
         </div>
 
         <!-- KPI 3: Ingresos Reales en Caja -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Recaudado caja</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Recaudado · {{ now()->locale('es')->translatedFormat('F Y') }}</span>
                 <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-extrabold">$</span>
             </div>
             <div>
@@ -131,23 +85,23 @@
         </div>
 
         <!-- KPI 4: Convenios IPS / AFP -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Convenios IPS/AFP</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Cobertura acumulada</span>
                 <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-bold">🏛️</span>
             </div>
             <div>
                 <span class="text-xl font-extrabold text-indigo-900 block">${{ number_format($coberturaConveniosTotal, 0, ',', '.') }}</span>
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Bonificado en <strong class="text-slate-700">{{ $serviciosConConvenio }}</strong> de {{ $serviciosActivosTotal }} servicios
+                    {{ $serviciosConConvenio }} de {{ $serviciosActivosTotal }} servicios históricos
                 </p>
             </div>
         </div>
 
         <!-- KPI 5: Saldo Por Cobrar -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Saldo por cobrar</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Cartera actual</span>
                 <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">💳</span>
             </div>
             <div>
@@ -159,18 +113,17 @@
         </div>
 
         <!-- KPI 6: Doble Bodega + Flota -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between space-y-2 min-h-[132px]">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Bodega y Flota</span>
+                <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Inventario actual</span>
                 <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚰️</span>
             </div>
             <div>
                 <div class="flex items-baseline gap-1.5">
                     <span class="text-2xl font-extrabold text-slate-900">{{ $urnasDisponibles }}</span>
-                    <span class="text-[11px] font-bold text-indigo-700">Salón {{ $stockSalon }}/24 · Taller {{ $stockTaller }}/30</span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Flota: <strong class="text-slate-700">{{ $vehiculosDisponibles }}/{{ $vehiculos->count() }}</strong> disp. · <strong class="text-slate-700">{{ $urnasReservadasVida }}</strong> res. en vida
+                    Salón: <strong class="text-slate-700">{{ $stockSalon }}</strong> · Taller: <strong class="text-slate-700">{{ $stockTaller }}</strong>
                 </p>
             </div>
         </div>
@@ -187,7 +140,7 @@
                     </h2>
                     <p class="text-[11px] text-slate-500">Plazo 48 hrs Registro Civil/Seremi, Oficios Fiscalía SML, stock normativo y saldos pendientes</p>
                 </div>
-                <a href="{{ route('notificaciones.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline shrink-0">Ver centro →</a>
+                <a href="{{ route('expedientes.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline shrink-0">Ver panorama completo →</a>
             </div>
 
             <div class="space-y-2.5">
@@ -260,7 +213,7 @@
                         </h2>
                         <p class="text-[11px] text-slate-500">Horarios de velatorio, cortejo, carroza y chofer asignado</p>
                     </div>
-                    <a href="{{ route('calendario.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline shrink-0">Ver agenda →</a>
+                    <a href="{{ route('calendario.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline shrink-0">Ver panorama completo →</a>
                 </div>
 
                 <div class="space-y-2.5 text-xs">
@@ -357,7 +310,7 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 overflow-x-auto">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-bold text-sm text-slate-800">Últimos servicios registrados</h3>
-                <a href="{{ route('expedientes.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver todos →</a>
+                <a href="{{ route('expedientes.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
             </div>
             <table class="w-full text-xs text-left">
                 <thead class="text-slate-400 border-b border-slate-100">
@@ -393,7 +346,7 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 overflow-x-auto">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-bold text-sm text-slate-800">Cobranzas pendientes ({{ $cantidadDeudores }})</h3>
-                <a href="{{ route('cobranzas.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Gestionar →</a>
+                <a href="{{ route('cobranzas.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
             </div>
             <table class="w-full text-xs text-left">
                 <thead class="text-slate-400 border-b border-slate-100">
@@ -432,7 +385,7 @@
                     <h3 class="font-bold text-sm text-slate-800">Inventario Salón vs. Taller</h3>
                     <p class="text-[10px] text-slate-500">Norma Seremi: Niño ({{ $stockNinoSeremi }} u.) · Especial XL ({{ $stockEspecialXl }} u.)</p>
                 </div>
-                <a href="{{ route('bodega.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Bodega →</a>
+                <a href="{{ route('urnas.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
             </div>
             <table class="w-full text-xs text-left">
                 <thead class="text-slate-400 border-b border-slate-100">
@@ -473,8 +426,11 @@
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-bold text-sm text-slate-800">Recaudación por medio de pago</h3>
-                    <a href="{{ route('finanzas.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver caja →</a>
+                    <a href="{{ route('finanzas.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
                 </div>
+                @if(Auth::user()->tieneRol(['admin', 'finanzas']))
+                    <a href="{{ route('reportes.index') }}" class="inline-block text-[11px] font-semibold text-indigo-700 hover:underline mb-2">Reportes y Ventas →</a>
+                @endif
                 <div class="space-y-1.5 text-xs">
                     @forelse($pagosPorMetodo as $pm)
                         <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50">
@@ -510,7 +466,9 @@
                     <h3 class="font-bold text-sm text-slate-800">Dotación de Personal ({{ $personalActivo->count() }}/{{ $personal->count() }})</h3>
                     <p class="text-[11px] text-slate-500">Disponibilidad operativa y reemplazos activos</p>
                 </div>
-                <a href="{{ route('usuarios.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Gestionar →</a>
+                @if(Auth::user()->tieneRol(['admin']))
+                    <a href="{{ route('usuarios.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
+                @endif
             </div>
 
             <div class="space-y-2 text-xs">
@@ -540,7 +498,7 @@
                     <h3 class="font-bold text-sm text-slate-800">Flota de Carrozas y Furgones</h3>
                     <p class="text-[11px] text-slate-500">{{ $vehiculosDisponibles }} disp. · {{ $vehiculosEnServicio }} en servicio · {{ $vehiculosMantencion }} mantención</p>
                 </div>
-                <a href="{{ route('vehiculos.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver flota →</a>
+                <a href="{{ route('vehiculos.index') }}" class="text-xs font-semibold text-indigo-700 hover:underline">Ver panorama completo →</a>
             </div>
             <table class="w-full text-xs text-left">
                 <thead class="text-slate-400 border-b border-slate-100">

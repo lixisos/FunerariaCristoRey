@@ -139,8 +139,8 @@
     </x-slot>
 
     <!-- Notificación Flotante al Copiar Link WhatsApp -->
-    <div id="toast-wsp" class="hidden fixed bottom-6 right-6 z-50 bg-emerald-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold">
-        ✅ Enlace de urna (con precio y galería) copiado para WhatsApp
+    <div id="toast-wsp" role="status" aria-live="polite" class="hidden fixed bottom-6 right-6 z-50 bg-emerald-700 text-white px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold">
+        <span id="toast-wsp-message">Enlace público con hash copiado</span>
     </div>
 
     <!-- Banner Alerta Stock Bajo -->
@@ -216,10 +216,14 @@
                             Medidas exteriores: {{ $urna->largo_cm }} × {{ $urna->ancho_cm }} × {{ $urna->alto_cm }} cm
                         </p>
                         <div class="pt-2 flex justify-between items-center border-t border-slate-100 gap-2">
-                            <button type="button" onclick="copiarLinkUrna('{{ route('publico.urna', $urna->codigo_sku) }}')"
+                            <button type="button" onclick="copiarLinkUrna(@js(route('publico.urna.hash', $urna->hash_publico)))"
                                     class="text-xs font-bold text-emerald-700 hover:underline">
                                 📲 Copiar Link WhatsApp
                             </button>
+                            <a href="https://wa.me/?text={{ urlencode('Hola, me interesa la urna '.$urna->modelo.'. Ver detalles: '.route('publico.urna.hash', $urna->hash_publico)) }}"
+                               target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-green-700 hover:underline">
+                                Abrir WhatsApp ↗
+                            </a>
                             <a href="{{ route('urnas.hoja-medidas', $urna) }}" target="_blank" class="text-xs font-bold text-indigo-800 hover:underline">
                                 Medidas PDF ↗
                             </a>
@@ -276,10 +280,15 @@
                             <td class="px-4 py-3 text-right space-y-1.5">
                                 <div class="inline-flex flex-wrap justify-end gap-1.5">
                                     <button type="button"
-                                            onclick="copiarLinkUrna('{{ route('publico.urna', $urna->codigo_sku) }}')"
+                                            onclick="copiarLinkUrna(@js(route('publico.urna.hash', $urna->hash_publico)))"
                                             class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white rounded-lg text-xs font-bold transition">
                                         📲 Link WhatsApp
                                     </button>
+                                    <a href="https://wa.me/?text={{ urlencode('Hola, me interesa la urna '.$urna->modelo.'. Ver detalles: '.route('publico.urna.hash', $urna->hash_publico)) }}"
+                                       target="_blank" rel="noopener noreferrer"
+                                       class="px-2.5 py-1 bg-green-50 hover:bg-green-600 text-green-700 hover:text-white rounded-lg text-xs font-bold transition">
+                                        Abrir WhatsApp ↗
+                                    </a>
 
                                     <button type="button" @click="editUrna = true"
                                             class="px-2.5 py-1 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white rounded-lg text-xs font-bold transition">
@@ -462,9 +471,37 @@
     </div>
 
     <script>
-        function copiarLinkUrna(url) {
-            navigator.clipboard.writeText(url);
+        async function copiarLinkUrna(url) {
+            let copiado = false;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(url);
+                    copiado = true;
+                } catch (error) {
+                    copiado = false;
+                }
+            }
+
+            if (!copiado) {
+                const campoTemporal = document.createElement('textarea');
+                campoTemporal.value = url;
+                campoTemporal.setAttribute('readonly', '');
+                campoTemporal.style.position = 'fixed';
+                campoTemporal.style.opacity = '0';
+                document.body.appendChild(campoTemporal);
+                campoTemporal.select();
+                copiado = document.execCommand('copy');
+                campoTemporal.remove();
+            }
+
             const toast = document.getElementById('toast-wsp');
+            const mensaje = document.getElementById('toast-wsp-message');
+            mensaje.textContent = copiado
+                ? 'Enlace público con hash copiado'
+                : 'No se pudo copiar el enlace público';
+            toast.classList.toggle('bg-emerald-700', copiado);
+            toast.classList.toggle('bg-rose-700', !copiado);
             toast.classList.remove('hidden');
             setTimeout(() => toast.classList.add('hidden'), 3200);
         }

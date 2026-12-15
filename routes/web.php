@@ -8,6 +8,7 @@ use App\Http\Controllers\FinanzaController;
 use App\Http\Controllers\OperacionesController;
 use App\Http\Controllers\PortalPublicoController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\UrnaController;
 use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\WebpayController;
@@ -18,13 +19,23 @@ Route::get('/', [PortalPublicoController::class, 'catalogo'])->name('home');
 Route::get('/catalogo', [PortalPublicoController::class, 'catalogo'])->name('publico.catalogo');
 Route::get('/memorial/{folio}', [PortalPublicoController::class, 'memorial'])->name('publico.memorial');
 Route::post('/memorial/{folio}/condolencia', [PortalPublicoController::class, 'guardarCondolencia'])->name('publico.condolencia.store');
-Route::get('/catalogo/urna/{codigo_sku}', [PortalPublicoController::class, 'detalleUrna'])->name('publico.urna');
+Route::get('/catalogo/urna/{hash}', [PortalPublicoController::class, 'detalleUrnaPorHash'])->name('publico.urna.hash');
 
 // Rutas Autenticadas con RBAC
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard/exportar/excel', [DashboardController::class, 'exportarExcel'])->name('dashboard.exportar.excel');
-    Route::get('/dashboard/exportar/pdf', [DashboardController::class, 'exportarPdf'])->name('dashboard.exportar.pdf');
+    Route::get('/dashboard/exportar/excel', [DashboardController::class, 'exportarExcel'])
+        ->middleware('role:admin,finanzas')
+        ->name('dashboard.exportar.excel');
+    Route::get('/dashboard/exportar/pdf', [DashboardController::class, 'exportarPdf'])
+        ->middleware('role:admin,finanzas')
+        ->name('dashboard.exportar.pdf');
+
+    Route::middleware('role:admin,finanzas')->group(function () {
+        Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/exportar/csv', [DashboardController::class, 'exportarExcel'])->name('reportes.exportar.csv');
+        Route::get('/reportes/exportar/pdf', [DashboardController::class, 'exportarPdf'])->name('reportes.exportar.pdf');
+    });
 
     // Delegación y Gestión de Personal (Solo Administrador / Gerente)
     Route::patch('/usuarios/{user}/delegacion', [DashboardController::class, 'actualizarDelegacion'])

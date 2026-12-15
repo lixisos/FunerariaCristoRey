@@ -78,4 +78,19 @@ class PortalPublicoController extends Controller
 
         return view('publico.urna_detalle', compact('urna'));
     }
+
+    public function detalleUrnaPorHash(string $hash)
+    {
+        if (preg_match('/\A[a-f0-9]{16}\z/i', $hash) !== 1) {
+            return $this->detalleUrna($hash);
+        }
+
+        $urna = Urna::where('estado_urna', 'HABILITADO')
+            ->get()
+            ->first(fn (Urna $urna): bool => hash_equals($urna->hash_publico, strtolower($hash)));
+
+        abort_if($urna === null, 404);
+
+        return view('publico.urna_detalle', compact('urna'));
+    }
 }

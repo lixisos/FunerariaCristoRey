@@ -26,7 +26,7 @@
         $grupoActivo = match (true) {
             request()->is('expedientes*', 'calendario*', 'clientes*', 'fallecidos*') => 'op',
             request()->is('urnas*', 'bodega*', 'vehiculos*') => 'inv',
-            request()->is('finanzas*', 'cobranzas*', 'convenios*', 'webpay*') => 'fin',
+            request()->is('finanzas*', 'cobranzas*', 'convenios*', 'webpay*', 'reportes*') => 'fin',
             request()->is('documentos*', 'pdf-centro*', 'condolencias*') => 'doc',
             request()->is('usuarios*', 'roles*', 'bitacora*', 'notificaciones*') => 'adm',
             default => '',
@@ -118,6 +118,11 @@
                     <a href="{{ route('convenios.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('convenios.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
                         Convenios
                     </a>
+                    @if(Auth::user()->tieneRol(['admin', 'finanzas']))
+                        <a href="{{ route('reportes.index') }}" class="block px-3 py-1.5 rounded-lg text-xs {{ request()->routeIs('reportes.*') ? 'bg-violet-600 text-white font-bold' : 'text-indigo-200 hover:bg-white/10 hover:text-white' }}">
+                            Reportes y Ventas
+                        </a>
+                    @endif
                 </div>
             </div>
         @endif

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AbonoPago;
 use App\Models\BitacoraAuditoria;
-use App\Models\Cliente;
 use App\Models\Expediente;
 use App\Models\Urna;
 use App\Models\User;
@@ -22,16 +21,17 @@ class DashboardController extends Controller
     public function index(): View
     {
         $inicioMes = now()->startOfMonth();
-        $inicioMesAnterior = now()->subMonthNoOverflow()->startOfMonth();
+        $finMes = $inicioMes->copy()->addMonth();
+        $inicioMesAnterior = $inicioMes->copy()->subMonthNoOverflow();
 
         // 1. Consolidado financiero y operativo de expedientes
         $expResumen = DB::table('expedientes')
             ->whereNull('deleted_at')
             ->selectRaw(
-                "SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND created_at >= ? THEN 1 ELSE 0 END) AS servicios_mes,
+                "SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS servicios_mes,
                  SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS servicios_mes_anterior,
                  SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' THEN 1 ELSE 0 END) AS servicios_activos_total,
-                 COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND created_at >= ? THEN valor_total_servicio ELSE 0 END), 0) AS facturado_mes,
+                 COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND created_at >= ? AND created_at < ? THEN valor_total_servicio ELSE 0 END), 0) AS facturado_mes,
                  COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' THEN valor_total_servicio ELSE 0 END), 0) AS facturado_total,
                  COALESCE(SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' THEN monto_cobertura_convenio ELSE 0 END), 0) AS convenios_total,
                  SUM(CASE WHEN estado_expediente != 'ANULADO_INACTIVO' AND convenio_id IS NOT NULL THEN 1 ELSE 0 END) AS servicios_con_convenio,
@@ -40,7 +40,7 @@ class DashboardController extends Controller
                  SUM(CASE WHEN estado_expediente = 'CERRADO' THEN 1 ELSE 0 END) AS completados,
                  SUM(CASE WHEN estado_expediente = 'EN_PROCESO' THEN 1 ELSE 0 END) AS en_proceso,
                  SUM(CASE WHEN estado_expediente = 'ABIERTO' THEN 1 ELSE 0 END) AS pendientes",
-                [$inicioMes, $inicioMesAnterior, $inicioMes, $inicioMes]
+                [$inicioMes, $finMes, $inicioMesAnterior, $inicioMes, $inicioMes, $finMes]
             )
             ->first();
 
@@ -63,17 +63,15 @@ class DashboardController extends Controller
             'pendientes' => (int) ($expResumen->pendientes ?? 0),
         ];
 
-        $familiasAtendidas = Cliente::count();
-
         // 2. Ingresos en caja y desglose por medio de pago
         $abonosResumen = DB::table('abonos_pagos')
             ->whereNull('deleted_at')
             ->where('estado_pago', 'VALIDO')
             ->selectRaw(
-                'COALESCE(SUM(CASE WHEN fecha_pago >= ? THEN monto_abonado ELSE 0 END), 0) AS ingresos_mes,
-                 SUM(CASE WHEN fecha_pago >= ? THEN 1 ELSE 0 END) AS comprobantes_mes,
+                'COALESCE(SUM(CASE WHEN fecha_pago >= ? AND fecha_pago < ? THEN monto_abonado ELSE 0 END), 0) AS ingresos_mes,
+                 SUM(CASE WHEN fecha_pago >= ? AND fecha_pago < ? THEN 1 ELSE 0 END) AS comprobantes_mes,
                  COALESCE(SUM(monto_abonado), 0) AS ingresos_total',
-                [$inicioMes, $inicioMes]
+                [$inicioMes, $finMes, $inicioMes, $finMes]
             )
             ->first();
 
@@ -95,7 +93,6 @@ class DashboardController extends Controller
             ->selectRaw(
                 "COALESCE(SUM(stock_salon), 0) AS salon,
                  COALESCE(SUM(stock_taller), 0) AS taller,
-                 SUM(CASE WHEN reservada_en_vida THEN 1 ELSE 0 END) AS reservadas,
                  SUM(CASE WHEN categoria_tamano = 'NINO_SEREMI' THEN (stock_salon + stock_taller) ELSE 0 END) AS stock_nino,
                  SUM(CASE WHEN categoria_tamano = 'ESPECIAL_XL' THEN (stock_salon + stock_taller) ELSE 0 END) AS stock_xl"
             )
@@ -104,7 +101,6 @@ class DashboardController extends Controller
         $stockSalon = (int) ($urnasResumen->salon ?? 0);
         $stockTaller = (int) ($urnasResumen->taller ?? 0);
         $urnasDisponibles = $stockSalon + $stockTaller;
-        $urnasReservadasVida = (int) ($urnasResumen->reservadas ?? 0);
         $stockNinoSeremi = (int) ($urnasResumen->stock_nino ?? 0);
         $stockEspecialXl = (int) ($urnasResumen->stock_xl ?? 0);
 
@@ -150,6 +146,7 @@ class DashboardController extends Controller
             ->whereNull('deleted_at')
             ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
             ->where('created_at', '>=', $desdeSeisMeses)
+            ->where('created_at', '<', $finMes)
             ->selectRaw("{$monthExpr} AS ym, COUNT(*) AS total, COALESCE(SUM(valor_total_servicio), 0) AS monto")
             ->groupByRaw($monthExpr)
             ->get()
@@ -218,12 +215,24 @@ class DashboardController extends Controller
             ->get()
             ->map(function (Expediente $exp): Expediente {
                 $baseDate = $exp->fecha_vencimiento_pago ?? $exp->created_at;
-                $exp->dias_atraso = max(0, (int) Carbon::parse($baseDate)->diffInDays(now()));
+                $exp->dias_atraso = max(0, (int) Carbon::parse($baseDate)->diffInDays(now(), false));
 
                 return $exp;
             });
 
-        $deudoresCriticos30 = $cobranzasPendientes->where('dias_atraso', '>=', 30)->count();
+        $fechaLimiteAtraso = now()->subDays(30);
+        $deudoresCriticos30 = Expediente::where('saldo_pendiente', '>', 0)
+            ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
+            ->where(function ($query) use ($fechaLimiteAtraso): void {
+                $query->where(function ($query) use ($fechaLimiteAtraso): void {
+                    $query->whereNotNull('fecha_vencimiento_pago')
+                        ->whereDate('fecha_vencimiento_pago', '<=', $fechaLimiteAtraso->toDateString());
+                })->orWhere(function ($query) use ($fechaLimiteAtraso): void {
+                    $query->whereNull('fecha_vencimiento_pago')
+                        ->where('created_at', '<=', $fechaLimiteAtraso);
+                });
+            })
+            ->count();
 
         $urnasStockCritico = Urna::where('estado_urna', 'HABILITADO')
             ->selectRaw('*, (stock_salon + stock_taller) as stock_total')
@@ -246,7 +255,6 @@ class DashboardController extends Controller
             'ticketPromedio',
             'coberturaConveniosTotal',
             'serviciosConConvenio',
-            'familiasAtendidas',
             'ingresosMes',
             'comprobantesMes',
             'ingresosTotal',
@@ -257,7 +265,6 @@ class DashboardController extends Controller
             'urnasDisponibles',
             'stockSalon',
             'stockTaller',
-            'urnasReservadasVida',
             'stockNinoSeremi',
             'stockEspecialXl',
             'vehiculos',
@@ -287,16 +294,21 @@ class DashboardController extends Controller
     private function obtenerMetricasFiltradas(Request $request): array
     {
         $validated = $request->validate([
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d'],
             'fecha_inicio' => ['nullable', 'date_format:Y-m-d'],
             'fecha_fin' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        $fechaInicio = isset($validated['fecha_inicio'])
-            ? Carbon::createFromFormat('Y-m-d', $validated['fecha_inicio'])->startOfDay()
+        $fechaInicioInput = $validated['desde'] ?? $validated['fecha_inicio'] ?? null;
+        $fechaFinInput = $validated['hasta'] ?? $validated['fecha_fin'] ?? null;
+
+        $fechaInicio = $fechaInicioInput !== null
+            ? Carbon::createFromFormat('Y-m-d', $fechaInicioInput)->startOfDay()
             : now()->startOfYear();
 
-        $fechaFin = isset($validated['fecha_fin'])
-            ? Carbon::createFromFormat('Y-m-d', $validated['fecha_fin'])->endOfDay()
+        $fechaFin = $fechaFinInput !== null
+            ? Carbon::createFromFormat('Y-m-d', $fechaFinInput)->endOfDay()
             : now()->endOfDay();
 
         if ($fechaFin->lt($fechaInicio)) {

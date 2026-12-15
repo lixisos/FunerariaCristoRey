@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Urna extends Model
 {
-    use SoftDeletes, Auditable;
+    use Auditable, SoftDeletes;
 
     protected $table = 'urnas';
 
@@ -28,6 +28,11 @@ class Urna extends Model
     public function getStockTotalAttribute(): int
     {
         return (int) $this->stock_salon + (int) $this->stock_taller;
+    }
+
+    public function getHashPublicoAttribute(): string
+    {
+        return substr(hash('sha256', $this->getKey().'|'.$this->codigo_sku.'|'.config('app.key')), 0, 16);
     }
 
     public function getTodasLasFotosAttribute(): array
