@@ -63,6 +63,9 @@
                         <p class="py-4 text-center text-xs text-slate-500">No hay urnas que coincidan con la búsqueda.</p>
                     @endforelse
                 </div>
+                <div class="pt-2 border-t border-slate-100">
+                    {{ $urnas->links() }}
+                </div>
             </div>
 
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">

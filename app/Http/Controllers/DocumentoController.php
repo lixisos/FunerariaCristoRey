@@ -21,6 +21,10 @@ class DocumentoController extends Controller
 {
     public function index(Request $request): View
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = DocumentoExpediente::with(['expediente.fallecido', 'subidoPor'])
             ->whereHas('expediente');
@@ -50,10 +54,19 @@ class DocumentoController extends Controller
             $query->where('expediente_id', $expediente->getKey());
         }
 
-        $documentos = $query->latest()->paginate(15)->withQueryString();
+        if (! empty($fechas['fecha_desde'])) {
+            $query->whereDate('created_at', '>=', $fechas['fecha_desde']);
+        }
+
+        if (! empty($fechas['fecha_hasta'])) {
+            $query->whereDate('created_at', '<=', $fechas['fecha_hasta']);
+        }
+
+        $documentos = $query->latest()->paginate(10)->withQueryString();
         $expedientes = Expediente::with('fallecido')
             ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
             ->latest()
+            ->limit(100)
             ->get();
 
         return view('documentos.index', compact('documentos', 'expedientes'));
@@ -136,14 +149,18 @@ class DocumentoController extends Controller
         }
 
         $expedientes = $expQuery->latest()->paginate(10, ['*'], 'page_exp')->withQueryString();
-        $urnas = $urnaQuery->orderBy('modelo')->get();
-        $abonos = $abonoQuery->latest('fecha_pago')->paginate(8, ['*'], 'page_comp')->withQueryString();
+        $urnas = $urnaQuery->orderBy('modelo')->paginate(10, ['*'], 'page_urnas')->withQueryString();
+        $abonos = $abonoQuery->latest('fecha_pago')->paginate(10, ['*'], 'page_comp')->withQueryString();
 
         return view('documentos.centro_pdf', compact('expedientes', 'urnas', 'abonos'));
     }
 
     public function condolencias(Request $request): View
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = Condolencia::with(['expediente.fallecido'])
             ->whereHas('expediente');
@@ -170,13 +187,21 @@ class DocumentoController extends Controller
             $query->where('expediente_id', $expediente->getKey());
         }
 
+        if (! empty($fechas['fecha_desde'])) {
+            $query->whereDate('created_at', '>=', $fechas['fecha_desde']);
+        }
+
+        if (! empty($fechas['fecha_hasta'])) {
+            $query->whereDate('created_at', '<=', $fechas['fecha_hasta']);
+        }
+
         if ($request->estado === 'visible') {
             $query->where('aprobado', true);
         } elseif ($request->estado === 'oculto') {
             $query->where('aprobado', false);
         }
 
-        $condolencias = $query->latest()->paginate(15)->withQueryString();
+        $condolencias = $query->latest()->paginate(10)->withQueryString();
 
         $expedientes = Expediente::with('fallecido')
             ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')

@@ -16,7 +16,9 @@ use App\Models\User;
 use App\Models\Vehiculo;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -662,7 +664,7 @@ class FunerariaModulosTest extends TestCase
 
     public function test_bitacora_displays_human_readable_spanish_details_instead_of_raw_json(): void
     {
-        $response = $this->actingAs($this->admin)->get('/bitacora');
+        $response = $this->actingAs($this->admin)->get(route('bitacora.index', ['tabla' => 'vehiculos']));
 
         $response->assertOk()
             ->assertSee('Bitácora de Auditoría')
@@ -742,5 +744,201 @@ class FunerariaModulosTest extends TestCase
             ->assertOk()
             ->assertSee('Enviar enlace de recuperación')
             ->assertDontSee('Email Password Reset Link');
+    }
+
+    public function test_account_and_institutional_configuration_updates_are_authorized_and_publicly_shared(): void
+    {
+        $this->actingAs($this->admin)
+            ->from(route('configuracion.index'))
+            ->put(route('configuracion.cuenta.actualizar'), [
+                'name' => 'Renato Osses',
+                'email' => $this->admin->email,
+                'telefono' => '+56 9 1111 2222',
+                'current_password' => 'incorrecta',
+                'password' => 'NuevaClave123',
+                'password_confirmation' => 'NuevaClave123',
+            ])
+            ->assertRedirect(route('configuracion.index'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($this->admin)
+            ->from(route('configuracion.index'))
+            ->put(route('configuracion.cuenta.actualizar'), [
+                'name' => 'Renato Osses Actualizado',
+                'email' => $this->admin->email,
+                'telefono' => '+56 9 1111 2222',
+                'current_password' => '12345678',
+                'password' => 'NuevaClave123',
+                'password_confirmation' => 'NuevaClave123',
+            ])
+            ->assertRedirect(route('configuracion.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $this->admin->id,
+            'name' => 'Renato Osses Actualizado',
+            'telefono' => '+56 9 1111 2222',
+        ]);
+        $this->assertTrue(password_verify('NuevaClave123', $this->admin->fresh()->password));
+
+        $parametros = [
+            'razon_social' => 'Funeraria Cristo Rey SpA',
+            'direccion_salon' => 'Calle Nueva 123, Temuco',
+            'telefono_whatsapp' => '+56 9 1111 2222',
+            'correo_contacto' => 'contacto@cristorey.cl',
+            'capacidad_salon' => 30,
+            'lote_santiago' => 30,
+            'umbral_stock_critico' => 3,
+        ];
+
+        $this->actingAs($this->finanzas)
+            ->put(route('configuracion.institucional.actualizar'), $parametros)
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->put(route('configuracion.institucional.actualizar'), $parametros)
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('configuraciones_sistema', [
+            'clave' => 'telefono_whatsapp',
+            'valor' => '+56 9 1111 2222',
+        ]);
+
+        $this->get(route('publico.catalogo'))
+            ->assertOk()
+            ->assertSee('+56 9 1111 2222')
+            ->assertSee('https://wa.me/56911112222', false)
+            ->assertSee('Calle Nueva 123, Temuco');
+
+        $urna = Urna::firstOrFail();
+        $this->get(route('publico.urna.hash', $urna->hash_publico))
+            ->assertOk()
+            ->assertSee('href="tel:56911112222"', false)
+            ->assertSee('+56 9 1111 2222')
+            ->assertDontSee('Consultar o Solicitar por WhatsApp');
+    }
+
+    public function test_urna_registration_accepts_gallery_images_and_technical_pdf_embeds_local_photo(): void
+    {
+        Storage::fake('public');
+
+        $response = $this->actingAs($this->admin)->post(route('urnas.store'), [
+            'codigo_sku' => 'URN-TEST-IMG',
+            'modelo' => 'Urna de prueba fotográfica',
+            'descripcion' => 'Descripción de prueba',
+            'categoria_tamano' => 'ESTANDAR',
+            'acabado_tallado' => 'LISA',
+            'color' => 'Caoba',
+            'largo_cm' => 195,
+            'ancho_cm' => 64,
+            'alto_cm' => 52,
+            'precio_compra' => 500000,
+            'precio_venta' => 800000,
+            'stock_salon' => 0,
+            'stock_taller' => 1,
+            'proveedor_origen' => 'SAN_JAVIER',
+            'foto' => UploadedFile::fake()->image('principal.jpg'),
+            'fotos_galeria' => [
+                UploadedFile::fake()->image('frente.jpg'),
+                UploadedFile::fake()->image('costado.jpg'),
+            ],
+        ]);
+        $response->assertRedirect()->assertSessionHas('success');
+
+        $urna = Urna::where('codigo_sku', 'URN-TEST-IMG')->firstOrFail();
+        $this->assertCount(2, $urna->galeria_fotos);
+        $fotoPrincipal = str_replace('/storage/', '', (string) $urna->foto_s3_url);
+        Storage::disk('public')->assertExists($fotoPrincipal);
+
+        $pdfUrl = URL::signedRoute('urnas.hoja-medidas', ['urna' => $urna]);
+        $this->actingAs($this->admin)
+            ->get($pdfUrl)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_operational_date_filters_preserve_inputs_and_limit_results_to_ten_per_page(): void
+    {
+        $expediente = Expediente::firstOrFail();
+        $expediente->update(['fecha_contratacion' => '2000-01-15']);
+        AbonoPago::firstOrFail()->update(['fecha_pago' => '2000-01-15']);
+        DocumentoExpediente::firstOrFail()->forceFill(['created_at' => '2000-01-15 12:00:00'])->saveQuietly();
+        Condolencia::firstOrFail()->forceFill(['created_at' => '2000-01-15 12:00:00'])->saveQuietly();
+        $movimiento = MovimientoInventario::create([
+            'urna_id' => Urna::firstOrFail()->id,
+            'tipo_movimiento' => 'INGRESO_PROVEEDOR',
+            'cantidad' => 1,
+            'origen' => 'Fábrica',
+            'destino' => 'Bodega',
+        ]);
+        $movimiento->forceFill(['created_at' => '2000-01-15 12:00:00'])->saveQuietly();
+        BitacoraAuditoria::firstOrFail()->forceFill(['created_at' => '2000-01-15 12:00:00'])->saveQuietly();
+        $desde = '2000-01-01';
+        $hasta = '2000-01-31';
+
+        $response = $this->actingAs($this->admin)->get(route('expedientes.index', [
+            'fecha_desde' => $desde,
+            'fecha_hasta' => $hasta,
+        ]));
+        $response->assertOk()
+            ->assertSee('name="fecha_desde" value="'.$desde.'"', false)
+            ->assertViewHas('expedientes', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $response = $this->actingAs($this->admin)->get(route('expedientes.index', [
+            'fecha_desde' => '2000-02-01',
+            'fecha_hasta' => '2000-02-28',
+        ]));
+        $response->assertOk()
+            ->assertViewHas('expedientes', fn ($items) => $items->total() === 0);
+
+        $this->actingAs($this->admin)
+            ->get(route('finanzas.index', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertSee('name="fecha_hasta" value="'.$hasta.'"', false)
+            ->assertViewHas('abonos', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('documentos.index', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertViewHas('documentos', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('condolencias.admin', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertViewHas('condolencias', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('bitacora.index', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertViewHas('registros', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('bodega.index', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertViewHas('movimientos', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
+
+        $this->actingAs($this->admin)
+            ->get(route('cobranzas.index', [
+                'fecha_desde' => $desde,
+                'fecha_hasta' => $hasta,
+            ]))
+            ->assertOk()
+            ->assertViewHas('deudores', fn ($items) => $items->perPage() === 10 && $items->total() === 1);
     }
 }

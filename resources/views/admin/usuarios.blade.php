@@ -161,6 +161,10 @@
             </table>
         </div>
 
+        <div>
+            {{ $usuarios->links() }}
+        </div>
+
         <!-- Modal Nuevo Usuario -->
         <div x-show="openUser" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">

@@ -11,20 +11,20 @@
         <a href="{{ route('cobranzas.index', ['tramo' => request('tramo') === 'PREVENTIVA_10' ? null : 'PREVENTIVA_10']) }}"
            class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-2xl transition hover:shadow-md {{ request('tramo') === 'PREVENTIVA_10' ? 'ring-2 ring-amber-600' : '' }}">
             <p class="text-xs font-bold uppercase text-amber-800">Aviso Preventivo (10 a 19 días)</p>
-            <p class="text-2xl font-extrabold text-amber-950 mt-1">{{ $tramo10->count() }} caso(s)</p>
-            <p class="text-xs text-amber-800 mt-0.5">${{ number_format($tramo10->sum('saldo_pendiente'), 0, ',', '.') }} CLP</p>
+            <p class="text-2xl font-extrabold text-amber-950 mt-1">{{ $tramos['preventiva']['cantidad'] }} caso(s)</p>
+            <p class="text-xs text-amber-800 mt-0.5">${{ number_format($tramos['preventiva']['saldo'], 0, ',', '.') }} CLP</p>
         </a>
         <a href="{{ route('cobranzas.index', ['tramo' => request('tramo') === 'GESTION_20' ? null : 'GESTION_20']) }}"
            class="bg-orange-50 border-l-4 border-orange-500 p-4 rounded-2xl transition hover:shadow-md {{ request('tramo') === 'GESTION_20' ? 'ring-2 ring-orange-600' : '' }}">
             <p class="text-xs font-bold uppercase text-orange-800">Gestión Activa (20 a 29 días)</p>
-            <p class="text-2xl font-extrabold text-orange-950 mt-1">{{ $tramo20->count() }} caso(s)</p>
-            <p class="text-xs text-orange-800 mt-0.5">${{ number_format($tramo20->sum('saldo_pendiente'), 0, ',', '.') }} CLP</p>
+            <p class="text-2xl font-extrabold text-orange-950 mt-1">{{ $tramos['gestion']['cantidad'] }} caso(s)</p>
+            <p class="text-xs text-orange-800 mt-0.5">${{ number_format($tramos['gestion']['saldo'], 0, ',', '.') }} CLP</p>
         </a>
         <a href="{{ route('cobranzas.index', ['tramo' => request('tramo') === 'CRITICA_30' ? null : 'CRITICA_30']) }}"
            class="bg-rose-50 border-l-4 border-rose-600 p-4 rounded-2xl transition hover:shadow-md {{ request('tramo') === 'CRITICA_30' ? 'ring-2 ring-rose-600' : '' }}">
             <p class="text-xs font-bold uppercase text-rose-800">Mora Crítica (30+ días)</p>
-            <p class="text-2xl font-extrabold text-rose-950 mt-1">{{ $tramo30->count() }} caso(s)</p>
-            <p class="text-xs text-rose-800 mt-0.5">${{ number_format($tramo30->sum('saldo_pendiente'), 0, ',', '.') }} CLP</p>
+            <p class="text-2xl font-extrabold text-rose-950 mt-1">{{ $tramos['critica']['cantidad'] }} caso(s)</p>
+            <p class="text-xs text-rose-800 mt-0.5">${{ number_format($tramos['critica']['saldo'], 0, ',', '.') }} CLP</p>
         </a>
     </div>
 
@@ -39,6 +39,13 @@
             <option value="GESTION_20" {{ request('tramo') === 'GESTION_20' ? 'selected' : '' }}>Gestión Activa (20 a 29 días)</option>
             <option value="CRITICA_30" {{ request('tramo') === 'CRITICA_30' ? 'selected' : '' }}>Mora Crítica (30+ días)</option>
         </select>
+
+        <label class="sm:col-span-3 text-xs text-slate-500">Desde
+            <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
+        <label class="sm:col-span-3 text-xs text-slate-500">Hasta
+            <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
 
         <div class="sm:col-span-2 flex gap-2">
             <button type="submit" class="flex-1 bg-[#34287d] text-white font-bold rounded-xl px-3 py-2 text-xs">Filtrar</button>

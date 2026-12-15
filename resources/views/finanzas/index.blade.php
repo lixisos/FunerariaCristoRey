@@ -67,6 +67,8 @@
             <form method="GET" action="{{ route('finanzas.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
                 <input type="hidden" name="buscar_comprobante" value="{{ request('buscar_comprobante') }}">
                 <input type="hidden" name="metodo_pago" value="{{ request('metodo_pago') }}">
+                <input type="hidden" name="fecha_desde" value="{{ request('fecha_desde') }}">
+                <input type="hidden" name="fecha_hasta" value="{{ request('fecha_hasta') }}">
 
                 <input type="text" name="buscar_cuenta" value="{{ request('buscar_cuenta') }}" placeholder="Folio, cliente, RUT o fallecido..." class="rounded-xl border-slate-300 text-xs w-52">
                 <select name="estado_cuenta" class="rounded-xl border-slate-300 text-xs">
@@ -171,8 +173,14 @@
                     <option value="WEBPAY" {{ request('metodo_pago') === 'WEBPAY' ? 'selected' : '' }}>Webpay Plus (Transbank)</option>
                     <option value="CONVENIO_DIRECTO" {{ request('metodo_pago') === 'CONVENIO_DIRECTO' ? 'selected' : '' }}>Convenio directo</option>
                 </select>
+                <label class="text-[11px] text-slate-500">Desde
+                    <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="block rounded-xl border-slate-300 text-xs text-slate-800">
+                </label>
+                <label class="text-[11px] text-slate-500">Hasta
+                    <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="block rounded-xl border-slate-300 text-xs text-slate-800">
+                </label>
                 <button type="submit" class="px-3.5 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>
-                @if(request('buscar_comprobante') || request('metodo_pago'))
+                @if(request('buscar_comprobante') || request('metodo_pago') || request('fecha_desde') || request('fecha_hasta'))
                     <a href="{{ route('finanzas.index', request()->only(['buscar_cuenta', 'estado_cuenta'])) }}" class="px-3 py-2 bg-slate-200 rounded-xl font-semibold">Limpiar</a>
                 @endif
             </form>

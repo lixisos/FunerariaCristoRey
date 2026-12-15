@@ -24,6 +24,10 @@ class ExpedienteController extends Controller
 {
     public function index(Request $request)
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = Expediente::with(['cliente', 'fallecido', 'urna', 'vehiculo', 'chofer', 'ayudante', 'convenio'])
             ->withCount('documentos');
@@ -56,23 +60,33 @@ class ExpedienteController extends Controller
                 ->where('limite_legal_seremi_at', '<=', now()->addHours(3));
         }
 
-        $expedientes = $query->latest()->paginate(15)->withQueryString();
+        if (! empty($fechas['fecha_desde'])) {
+            $query->whereDate('fecha_contratacion', '>=', $fechas['fecha_desde']);
+        }
+
+        if (! empty($fechas['fecha_hasta'])) {
+            $query->whereDate('fecha_contratacion', '<=', $fechas['fecha_hasta']);
+        }
+
+        $expedientes = $query->latest()->paginate(10)->withQueryString();
 
         $urnasDisponibles = Urna::where('estado_urna', 'HABILITADO')
             ->whereRaw('(stock_salon + stock_taller) > 0')
             ->orderBy('modelo')
+            ->limit(200)
             ->get();
 
-        $vehiculos = Vehiculo::whereIn('estado_vehiculo', ['DISPONIBLE', 'EN_SERVICIO'])->orderBy('patente')->get();
+        $vehiculos = Vehiculo::whereIn('estado_vehiculo', ['DISPONIBLE', 'EN_SERVICIO'])->orderBy('patente')->limit(200)->get();
 
         // Solo personal operativo que NO esté ausente (vacaciones / permiso / licencia)
         $personalOperativo = User::with('rol')
             ->where('estado_usuario', 'HABILITADO')
             ->where('en_vacaciones', false)
             ->orderBy('name')
+            ->limit(200)
             ->get();
 
-        $convenios = ConvenioPrevisional::where('estado_convenio', 'HABILITADO')->get();
+        $convenios = ConvenioPrevisional::where('estado_convenio', 'HABILITADO')->limit(100)->get();
 
         return view('expedientes.index', compact(
             'expedientes',
@@ -250,6 +264,7 @@ class ExpedienteController extends Controller
 
             return Expediente::create([
                 'folio' => $folio,
+                'fecha_contratacion' => now()->toDateString(),
                 'cliente_id' => $cliente->id,
                 'fallecido_id' => $fallecido->id,
                 'urna_id' => $urna->id,
@@ -294,20 +309,23 @@ class ExpedienteController extends Controller
                     ->orWhere('id', $expediente->urna_id);
             })
             ->orderBy('modelo')
+            ->limit(200)
             ->get();
 
-        $vehiculos = Vehiculo::orderBy('patente')->get();
+        $vehiculos = Vehiculo::orderBy('patente')->limit(200)->get();
         $personalOperativo = User::with('rol')
             ->where('estado_usuario', 'HABILITADO')
             ->where('en_vacaciones', false)
             ->orderBy('name')
+            ->limit(200)
             ->get();
-        $convenios = ConvenioPrevisional::where('estado_convenio', 'HABILITADO')->get();
+        $convenios = ConvenioPrevisional::where('estado_convenio', 'HABILITADO')->limit(100)->get();
 
         $historialCambios = BitacoraAuditoria::with('usuario')
             ->where('tabla_afectada', 'expedientes')
             ->where('registro_id', $expediente->id)
             ->latest()
+            ->limit(100)
             ->get();
 
         return view('expedientes.show', compact(

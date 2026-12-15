@@ -211,7 +211,7 @@
                         <div class="pt-3 border-t border-[#ded8f2] text-center">
                             <p class="text-[11px] text-[#575085]">
                                 ¿No tienes una cuenta?
-                                <a href="https://wa.me/56912345678?text=Hola%20Administraci%C3%B3n%20Cristo%20Rey,%20solicito%20habilitaci%C3%B3n%20de%20cuenta%20de%20personal." target="_blank" class="font-bold text-[#3b3086] hover:underline">
+                                <a href="https://wa.me/{{ $telefonoWhatsAppDigitos }}?text=Hola%20Administraci%C3%B3n%20Cristo%20Rey,%20solicito%20habilitaci%C3%B3n%20de%20cuenta%20de%20personal." target="_blank" class="font-bold text-[#3b3086] hover:underline">
                                     Contacta con nosotros
                                 </a>
                             </p>

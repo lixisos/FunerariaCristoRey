@@ -128,10 +128,10 @@
                         <span>♥</span>
                         <span>Conocer nuestros servicios</span>
                     </a>
-                    <a href="https://wa.me/56912345678?text=Hola%20Funeraria%20Cristo%20Rey,%20necesito%20orientaci%C3%B3n%20sobre%20sus%20servicios." target="_blank"
+                    <a href="https://wa.me/{{ $telefonoWhatsAppDigitos }}?text=Hola%20Funeraria%20Cristo%20Rey,%20necesito%20orientaci%C3%B3n%20sobre%20sus%20servicios." target="_blank"
                        class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/75 hover:bg-white/95 backdrop-blur-md border border-[#8e85c4]/50 text-[#2c2566] text-sm font-semibold shadow-sm transition">
                         <svg class="w-4 h-4 text-[#4b3f96]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        <span>Contáctanos</span>
+                        <span>Contáctanos · {{ $telefonoWhatsApp }}</span>
                     </a>
                 </div>
             </div>
@@ -341,11 +341,13 @@
                 <!-- Datos de Contacto Centro -->
                 <div class="text-center space-y-1">
                     <div class="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-indigo-100">
-                        <span>📍 Av. Manuel Rodríguez 1234, Temuco</span>
+                        <span>📍 {{ $configuracionSistema['direccion_salon'] }}</span>
                         <span class="hidden sm:inline text-indigo-500">|</span>
-                        <span>📞 +56 9 1234 5678</span>
+                        <span>📞 {{ $telefonoWhatsApp }}</span>
                         <span class="hidden sm:inline text-indigo-500">|</span>
-                        <span>✉️ contacto@funerariacristorey.cl</span>
+                        @if($configuracionSistema['correo_contacto'])
+                            <span>✉️ {{ $configuracionSistema['correo_contacto'] }}</span>
+                        @endif
                     </div>
                     <p class="text-[11px] text-indigo-300/75">© {{ date('Y') }} Funeraria Cristo Rey. Todos los derechos reservados.</p>
                 </div>
@@ -396,7 +398,7 @@
                             <p class="text-xs text-slate-600 mt-1" x-text="urnaSeleccionada.descripcion || 'Terminaciones nobles de alta calidad y dignidad.'"></p>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-                            <a :href="'https://wa.me/56912345678?text=' + encodeURIComponent('Hola Funeraria Cristo Rey, deseo consultar por el servicio funerario con la urna: ' + urnaSeleccionada.modelo + ' (' + urnaSeleccionada.sku + ')')"
+                            <a :href="'https://wa.me/{{ $telefonoWhatsAppDigitos }}?text=' + encodeURIComponent('Hola Funeraria Cristo Rey, deseo consultar por el servicio funerario con la urna: ' + urnaSeleccionada.modelo + ' (' + urnaSeleccionada.sku + ')')"
                                target="_blank"
                                class="flex-1 py-3 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center shadow">
                                 Consultar Disponibilidad por WhatsApp
@@ -459,6 +461,11 @@
             @endif
         </div>
     </div>
+
+    <footer class="px-6 sm:px-10 lg:px-16 xl:px-20 pb-8 text-center text-xs text-[#3b3469]">
+        <p>{{ $configuracionSistema['razon_social'] }} · {{ $configuracionSistema['direccion_salon'] }}</p>
+        <p>Atención telefónica 24/7: <a class="font-bold hover:underline" href="tel:{{ $telefonoWhatsAppDigitos }}">{{ $telefonoWhatsApp }}</a></p>
+    </footer>
 
 </body>
 </html>

@@ -65,5 +65,9 @@
             @endforelse
         </div>
     </main>
+    <footer class="max-w-3xl mx-auto pb-8 px-4 text-center text-xs text-slate-500">
+        <p>{{ $configuracionSistema['razon_social'] }} · {{ $configuracionSistema['direccion_salon'] }}</p>
+        <p>Atención 24/7: <a href="tel:{{ $telefonoWhatsAppDigitos }}" class="font-bold text-indigo-800 hover:underline">{{ $telefonoWhatsApp }}</a></p>
+    </footer>
 </body>
 </html>

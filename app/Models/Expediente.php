@@ -13,10 +13,17 @@ class Expediente extends Model
 
     protected $table = 'expedientes';
 
+    protected static function booted(): void
+    {
+        static::creating(function (Expediente $expediente): void {
+            $expediente->fecha_contratacion ??= now()->toDateString();
+        });
+    }
+
     protected $fillable = [
         'folio', 'cliente_id', 'fallecido_id', 'urna_id', 'vehiculo_id',
         'chofer_id', 'convenio_id', 'tipo_servicio', 'lugar_velatorio',
-        'fecha_inicio_velatorio', 'fecha_cortejo', 'cementerio_destino',
+        'fecha_contratacion', 'fecha_inicio_velatorio', 'fecha_cortejo', 'cementerio_destino',
         'metadatos_ruta_json', 'limite_legal_seremi_at',
         'valor_total_servicio', 'monto_cobertura_convenio', 'saldo_pendiente',
         'estado_expediente', 'creado_por_id', 'ayudante_id', 'fecha_instalacion',
@@ -24,6 +31,7 @@ class Expediente extends Model
     ];
 
     protected $casts = [
+        'fecha_contratacion' => 'date',
         'fecha_inicio_velatorio' => 'datetime',
         'fecha_cortejo' => 'datetime',
         'limite_legal_seremi_at' => 'datetime',

@@ -163,6 +163,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Configuración General
     Route::get('/configuracion', [AdministracionController::class, 'configuracion'])->name('configuracion.index');
+    Route::put('/configuracion/cuenta', [AdministracionController::class, 'actualizarCuenta'])->name('configuracion.cuenta.actualizar');
+    Route::put('/configuracion/institucional', [AdministracionController::class, 'actualizarInstitucional'])
+        ->middleware('role:admin')
+        ->name('configuracion.institucional.actualizar');
 
     // Perfil Breeze
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -234,7 +234,7 @@
     </x-slot>
 
     <!-- Filtros -->
-    <form method="GET" action="{{ route('expedientes.index') }}" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs sm:text-sm">
+    <form method="GET" action="{{ route('expedientes.index') }}" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 text-xs sm:text-sm">
         <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Folio, RUT o nombre..." class="rounded-xl border-slate-300">
 
         <select name="estado" class="rounded-xl border-slate-300">
@@ -251,6 +251,13 @@
                 <option value="{{ $c->getRouteKey() }}" {{ request('convenio_id') === $c->getRouteKey() ? 'selected' : '' }}>{{ $c->nombre }}</option>
             @endforeach
         </select>
+
+        <label class="text-xs text-slate-500">Desde
+            <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
+        <label class="text-xs text-slate-500">Hasta
+            <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
 
         <label class="inline-flex items-center px-3 py-2 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-800">
             <input type="checkbox" name="urgente_seremi" value="1" {{ request('urgente_seremi') ? 'checked' : '' }} class="rounded text-rose-600 mr-2">

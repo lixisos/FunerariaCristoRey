@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BitacoraAuditoria;
 use App\Models\Condolencia;
+use App\Models\ConfiguracionSistema;
 use App\Models\Expediente;
 use App\Models\Rol;
 use App\Models\Urna;
@@ -48,9 +49,9 @@ class AdministracionController extends Controller
             $query->where('estado_usuario', 'INACTIVO');
         }
 
-        $usuarios = $query->orderBy('name')->get();
-        $todosUsuarios = User::where('estado_usuario', 'HABILITADO')->orderBy('name')->get();
-        $roles = Rol::where('estado_rol', 'HABILITADO')->orderBy('id')->get();
+        $usuarios = $query->orderBy('name')->paginate(10)->withQueryString();
+        $todosUsuarios = User::where('estado_usuario', 'HABILITADO')->orderBy('name')->limit(200)->get();
+        $roles = Rol::where('estado_rol', 'HABILITADO')->orderBy('id')->limit(100)->get();
 
         return view('admin.usuarios', compact('usuarios', 'todosUsuarios', 'roles'));
     }
@@ -158,8 +159,8 @@ class AdministracionController extends Controller
 
     public function roles(): View
     {
-        $roles = Rol::withCount('usuarios')->orderBy('id')->get();
-        $usuarios = User::with('rol')->orderBy('name')->get();
+        $roles = Rol::withCount('usuarios')->orderBy('id')->paginate(10, ['*'], 'page_roles')->withQueryString();
+        $usuarios = User::with('rol')->orderBy('name')->paginate(10, ['*'], 'page_usuarios')->withQueryString();
 
         return view('admin.roles', compact('roles', 'usuarios'));
     }
@@ -178,6 +179,10 @@ class AdministracionController extends Controller
 
     public function bitacora(Request $request): View
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $query = BitacoraAuditoria::with('usuario');
 
@@ -213,8 +218,16 @@ class AdministracionController extends Controller
             $query->whereDate('created_at', $request->fecha);
         }
 
-        $registros = $query->latest('created_at')->paginate(20)->withQueryString();
-        $usuariosFiltro = User::orderBy('name')->get(['id', 'name']);
+        if (! empty($fechas['fecha_desde'])) {
+            $query->whereDate('created_at', '>=', $fechas['fecha_desde']);
+        }
+
+        if (! empty($fechas['fecha_hasta'])) {
+            $query->whereDate('created_at', '<=', $fechas['fecha_hasta']);
+        }
+
+        $registros = $query->latest('created_at')->paginate(10)->withQueryString();
+        $usuariosFiltro = User::orderBy('name')->limit(200)->get(['id', 'name']);
 
         return view('admin.bitacora', compact('registros', 'usuariosFiltro'));
     }
@@ -225,12 +238,14 @@ class AdministracionController extends Controller
             ->whereIn('estado_expediente', ['ABIERTO', 'EN_PROCESO'])
             ->where('limite_legal_seremi_at', '<=', now()->addHours(6))
             ->orderBy('limite_legal_seremi_at')
+            ->limit(50)
             ->get();
 
         $serviciosProximos = Expediente::with(['fallecido', 'vehiculo', 'chofer'])
             ->whereIn('estado_expediente', ['ABIERTO', 'EN_PROCESO'])
             ->whereBetween('fecha_cortejo', [now()->startOfDay(), now()->addDays(2)->endOfDay()])
             ->orderBy('fecha_cortejo')
+            ->limit(50)
             ->get();
 
         $sinFlotaAsignada = Expediente::with(['fallecido'])
@@ -239,11 +254,14 @@ class AdministracionController extends Controller
                 $q->whereNull('vehiculo_id')->orWhereNull('chofer_id');
             })
             ->orderBy('fecha_cortejo')
+            ->limit(50)
             ->get();
 
+        $umbralStockCritico = (int) ConfiguracionSistema::valor('umbral_stock_critico');
         $alertasStock = Urna::where('estado_urna', 'HABILITADO')
-            ->whereRaw('(stock_salon + stock_taller) <= 2')
+            ->whereRaw('(stock_salon + stock_taller) <= ?', [$umbralStockCritico])
             ->orderByRaw('(stock_salon + stock_taller) asc')
+            ->limit(50)
             ->get();
 
         $alertasCobranza = Expediente::with(['cliente', 'fallecido'])
@@ -251,10 +269,12 @@ class AdministracionController extends Controller
             ->where('saldo_pendiente', '>', 0)
             ->where('created_at', '<=', now()->subDays(10))
             ->orderBy('created_at')
+            ->limit(50)
             ->get();
 
         $personalAusente = User::with(['rol', 'delegadoA'])
             ->where('en_vacaciones', true)
+            ->limit(100)
             ->get();
 
         $condolenciasOcultas = Condolencia::where('aprobado', false)->count();
@@ -272,6 +292,61 @@ class AdministracionController extends Controller
 
     public function configuracion(): View
     {
-        return view('admin.configuracion');
+        $configuracionSistema = ConfiguracionSistema::valoresConPredeterminados();
+
+        return view('admin.configuracion', compact('configuracionSistema'));
+    }
+
+    public function actualizarCuenta(Request $request): RedirectResponse
+    {
+        $usuario = $request->user();
+        abort_unless($usuario instanceof User, 403);
+
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => ['required', 'email', 'max:120', Rule::unique('users', 'email')->ignore($usuario->getKey())],
+            'telefono' => 'nullable|string|max:25',
+            'current_password' => 'nullable|required_with:password|string',
+            'password' => 'nullable|string|min:8|confirmed',
+        ]);
+
+        if (! empty($data['password']) && ! Hash::check($data['current_password'] ?? '', $usuario->password)) {
+            return back()
+                ->withErrors(['current_password' => 'La contraseña actual no es correcta.'])
+                ->withInput($request->except(['current_password', 'password', 'password_confirmation']));
+        }
+
+        $usuario->update([
+            'name' => trim($data['name']),
+            'email' => strtolower(trim($data['email'])),
+            'telefono' => $data['telefono'] ?? null,
+            ...(! empty($data['password']) ? ['password' => Hash::make($data['password'])] : []),
+        ]);
+
+        return back()->with('success', 'Tu cuenta se actualizó correctamente.');
+    }
+
+    public function actualizarInstitucional(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'razon_social' => 'required|string|max:160',
+            'direccion_salon' => 'required|string|max:255',
+            'telefono_whatsapp' => ['required', 'string', 'max:30', 'regex:/^\+?[0-9\s().-]+$/'],
+            'correo_contacto' => 'nullable|email|max:120',
+            'capacidad_salon' => 'required|integer|min:1|max:1000',
+            'lote_santiago' => 'required|integer|min:1|max:1000',
+            'umbral_stock_critico' => 'required|integer|min:0|max:1000',
+        ]);
+
+        DB::transaction(function () use ($data): void {
+            foreach ($data as $clave => $valor) {
+                ConfiguracionSistema::updateOrCreate(
+                    ['clave' => $clave],
+                    ['valor' => $valor === '' ? null : (string) $valor]
+                );
+            }
+        });
+
+        return back()->with('success', 'Los parámetros institucionales se guardaron correctamente.');
     }
 }

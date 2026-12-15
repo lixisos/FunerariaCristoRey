@@ -4,7 +4,7 @@
             <div>
                 <h2 class="font-bold text-xl text-indigo-950">Inventario y Catálogo Visual de Urnas</h2>
                 <p class="text-xs text-slate-500">
-                    Salón Calle Blanco: <strong>{{ $totalSalon }}/24</strong> | Bodega Taller: <strong>{{ $totalTaller }}</strong> | Total Disponible: <strong>{{ $totalSalon + $totalTaller }}</strong>
+                    Salón Calle Blanco: <strong>{{ $totalSalon }}/{{ $capacidadSalon }}</strong> | Bodega Taller: <strong>{{ $totalTaller }}</strong> | Total Disponible: <strong>{{ $totalSalon + $totalTaller }}</strong>
                 </p>
             </div>
 
@@ -69,7 +69,7 @@
                             <label class="text-xs font-semibold">Proveedor Origen *</label>
                             <select name="proveedor_origen" class="w-full mt-1 rounded-xl border-slate-300">
                                 <option value="SAN_JAVIER">Fábrica San Javier</option>
-                                <option value="SANTIAGO">Fábrica Santiago (Lote 24)</option>
+                                <option value="SANTIAGO">Fábrica Santiago (Lote {{ $loteSantiago }})</option>
                             </select>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
@@ -99,7 +99,7 @@
                         <div class="grid grid-cols-2 gap-2">
                             <div>
                                 <label class="text-xs font-semibold">Stock Salón *</label>
-                                <input type="number" name="stock_salon" value="1" min="0" max="24" required class="w-full mt-1 rounded-xl border-slate-300">
+                                <input type="number" name="stock_salon" value="1" min="0" max="{{ $capacidadSalon }}" required class="w-full mt-1 rounded-xl border-slate-300">
                             </div>
                             <div>
                                 <label class="text-xs font-semibold">Stock Taller *</label>
@@ -365,7 +365,7 @@
                                                 <label class="font-semibold">Proveedor Origen *</label>
                                                 <select name="proveedor_origen" class="w-full mt-1 rounded-xl border-slate-300">
                                                     <option value="SAN_JAVIER" {{ $urna->proveedor_origen === 'SAN_JAVIER' ? 'selected' : '' }}>Fábrica San Javier</option>
-                                                    <option value="SANTIAGO" {{ $urna->proveedor_origen === 'SANTIAGO' ? 'selected' : '' }}>Fábrica Santiago (Lote 24)</option>
+                                                    <option value="SANTIAGO" {{ $urna->proveedor_origen === 'SANTIAGO' ? 'selected' : '' }}>Fábrica Santiago (Lote {{ $loteSantiago }})</option>
                                                 </select>
                                             </div>
                                             <div class="grid grid-cols-3 gap-2">
@@ -395,7 +395,7 @@
                                             <div class="grid grid-cols-2 gap-2">
                                                 <div>
                                                     <label class="font-semibold">Stock Salón *</label>
-                                                    <input type="number" name="stock_salon" value="{{ $urna->stock_salon }}" min="0" max="24" required class="w-full mt-1 rounded-xl border-slate-300">
+                                                    <input type="number" name="stock_salon" value="{{ $urna->stock_salon }}" min="0" max="{{ $capacidadSalon }}" required class="w-full mt-1 rounded-xl border-slate-300">
                                                 </div>
                                                 <div>
                                                     <label class="font-semibold">Stock Taller *</label>

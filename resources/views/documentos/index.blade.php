@@ -14,7 +14,7 @@
 
         <!-- Filtros -->
         <form method="GET" action="{{ route('documentos.index') }}" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Archivo, folio o fallecido..." class="sm:col-span-4 rounded-xl border-slate-300">
+            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Archivo, folio o fallecido..." class="sm:col-span-3 rounded-xl border-slate-300">
 
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los expedientes</option>
@@ -23,7 +23,7 @@
                 @endforeach
             </select>
 
-            <select name="tipo_documento" class="sm:col-span-3 rounded-xl border-slate-300">
+            <select name="tipo_documento" class="sm:col-span-2 rounded-xl border-slate-300">
                 <option value="">Todos los tipos</option>
                 @foreach([
                     'CERTIFICADO_DEFUNCION' => 'Certificado de defunción',
@@ -40,9 +40,16 @@
                 @endforeach
             </select>
 
-            <div class="sm:col-span-2 flex gap-2">
+            <label class="sm:col-span-2 text-slate-500">Desde
+                <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+            </label>
+            <label class="sm:col-span-2 text-slate-500">Hasta
+                <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+            </label>
+
+            <div class="sm:col-span-12 flex justify-end gap-2">
                 <button type="submit" class="flex-1 px-4 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>
-                @if(request('buscar') || request('expediente_id') || request('tipo_documento'))
+                @if(request('buscar') || request('expediente_id') || request('tipo_documento') || request('fecha_desde') || request('fecha_hasta'))
                     <a href="{{ route('documentos.index') }}" class="px-3 py-2 bg-slate-200 rounded-xl font-semibold flex items-center">Limpiar</a>
                 @endif
             </div>

@@ -19,6 +19,10 @@ class FinanzaController extends Controller
 {
     public function index(Request $request): View
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
         $totales = DB::table('expedientes')
@@ -79,17 +83,22 @@ class FinanzaController extends Controller
             $abonoQuery->where('metodo_pago', $request->metodo_pago);
         }
 
+        if (! empty($fechas['fecha_desde'])) {
+            $abonoQuery->whereDate('fecha_pago', '>=', $fechas['fecha_desde']);
+        }
+
+        if (! empty($fechas['fecha_hasta'])) {
+            $abonoQuery->whereDate('fecha_pago', '<=', $fechas['fecha_hasta']);
+        }
+
         $abonos = $abonoQuery
             ->latest('fecha_pago')
             ->paginate(10, ['*'], 'page_comprobantes')
             ->withQueryString();
 
-        $convenios = ConvenioPrevisional::where('estado_convenio', 'HABILITADO')->get();
-
         return view('finanzas.index', compact(
             'expedientes',
             'abonos',
-            'convenios',
             'totalFacturado',
             'totalConvenios',
             'totalPorCobrar'
@@ -195,23 +204,13 @@ class FinanzaController extends Controller
 
     public function cobranzas(Request $request): View
     {
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
         $baseQuery = Expediente::where('estado_expediente', '!=', 'ANULADO_INACTIVO')
             ->where('saldo_pendiente', '>', 0);
-
-        $todosSaldos = (clone $baseQuery)
-            ->select(['id', 'saldo_pendiente', 'created_at'])
-            ->get()
-            ->map(function (Expediente $exp): Expediente {
-                $dias = (int) Carbon::parse($exp->created_at)->diffInDays(now());
-                $exp->tramo_mora = $dias >= 30 ? 'CRITICA_30' : ($dias >= 20 ? 'GESTION_20' : ($dias >= 10 ? 'PREVENTIVA_10' : 'AL_DIA'));
-
-                return $exp;
-            });
-
-        $tramo10 = $todosSaldos->where('tramo_mora', 'PREVENTIVA_10');
-        $tramo20 = $todosSaldos->where('tramo_mora', 'GESTION_20');
-        $tramo30 = $todosSaldos->where('tramo_mora', 'CRITICA_30');
 
         $deudoresQuery = clone $baseQuery;
 
@@ -224,15 +223,76 @@ class FinanzaController extends Controller
             });
         }
 
+        if (! empty($fechas['fecha_desde']) || ! empty($fechas['fecha_hasta'])) {
+            $deudoresQuery->where(function ($query) use ($fechas): void {
+                foreach (['fecha_contratacion', 'fecha_vencimiento_pago'] as $columna) {
+                    $query->orWhere(function ($fechaQuery) use ($fechas, $columna): void {
+                        if (! empty($fechas['fecha_desde'])) {
+                            $fechaQuery->whereDate($columna, '>=', $fechas['fecha_desde']);
+                        }
+
+                        if (! empty($fechas['fecha_hasta'])) {
+                            $fechaQuery->whereDate($columna, '<=', $fechas['fecha_hasta']);
+                        }
+                    });
+                }
+            });
+        }
+
+        $ahora = now();
+        $corte10 = $ahora->copy()->subDays(10);
+        $corte20 = $ahora->copy()->subDays(20);
+        $corte30 = $ahora->copy()->subDays(30);
+        $resumenTramos = (clone $deudoresQuery)
+            ->selectRaw(
+                'SUM(CASE WHEN created_at <= ? AND created_at > ? THEN 1 ELSE 0 END) AS preventiva_cantidad,
+                 SUM(CASE WHEN created_at <= ? AND created_at > ? THEN 1 ELSE 0 END) AS gestion_cantidad,
+                 SUM(CASE WHEN created_at <= ? THEN 1 ELSE 0 END) AS critica_cantidad,
+                 COALESCE(SUM(CASE WHEN created_at <= ? AND created_at > ? THEN saldo_pendiente ELSE 0 END), 0) AS preventiva_saldo,
+                 COALESCE(SUM(CASE WHEN created_at <= ? AND created_at > ? THEN saldo_pendiente ELSE 0 END), 0) AS gestion_saldo,
+                 COALESCE(SUM(CASE WHEN created_at <= ? THEN saldo_pendiente ELSE 0 END), 0) AS critica_saldo',
+                [
+                    $corte10, $corte20,
+                    $corte20, $corte30,
+                    $corte30,
+                    $corte10, $corte20,
+                    $corte20, $corte30,
+                    $corte30,
+                ]
+            )
+            ->first();
+
+        $tramos = [
+            'preventiva' => [
+                'cantidad' => (int) ($resumenTramos->preventiva_cantidad ?? 0),
+                'saldo' => (int) ($resumenTramos->preventiva_saldo ?? 0),
+            ],
+            'gestion' => [
+                'cantidad' => (int) ($resumenTramos->gestion_cantidad ?? 0),
+                'saldo' => (int) ($resumenTramos->gestion_saldo ?? 0),
+            ],
+            'critica' => [
+                'cantidad' => (int) ($resumenTramos->critica_cantidad ?? 0),
+                'saldo' => (int) ($resumenTramos->critica_saldo ?? 0),
+            ],
+        ];
+
         if ($request->filled('tramo')) {
-            $idsTramo = $todosSaldos->where('tramo_mora', $request->tramo)->pluck('id');
-            $deudoresQuery->whereIn('id', $idsTramo);
+            if ($request->tramo === 'AL_DIA') {
+                $deudoresQuery->where('created_at', '>', $corte10);
+            } elseif ($request->tramo === 'PREVENTIVA_10') {
+                $deudoresQuery->where('created_at', '<=', $corte10)->where('created_at', '>', $corte20);
+            } elseif ($request->tramo === 'GESTION_20') {
+                $deudoresQuery->where('created_at', '<=', $corte20)->where('created_at', '>', $corte30);
+            } elseif ($request->tramo === 'CRITICA_30') {
+                $deudoresQuery->where('created_at', '<=', $corte30);
+            }
         }
 
         $deudores = $deudoresQuery
             ->with(['cliente', 'fallecido', 'convenio'])
             ->orderBy('created_at', 'asc')
-            ->paginate(12)
+            ->paginate(10)
             ->withQueryString();
 
         $deudores->getCollection()->transform(function (Expediente $exp): Expediente {
@@ -243,13 +303,17 @@ class FinanzaController extends Controller
             return $exp;
         });
 
-        return view('finanzas.cobranzas', compact('deudores', 'tramo10', 'tramo20', 'tramo30'));
+        return view('finanzas.cobranzas', compact('deudores', 'tramos'));
     }
 
     public function convenios(Request $request): View
     {
         $like = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $convenios = ConvenioPrevisional::withCount('expedientes')->orderBy('nombre')->get();
+        $convenios = ConvenioPrevisional::withCount('expedientes')
+            ->orderBy('nombre')
+            ->paginate(10, ['*'], 'page_convenios')
+            ->withQueryString();
+        $conveniosFiltro = ConvenioPrevisional::orderBy('nombre')->limit(100)->get();
 
         $expConvQuery = Expediente::with(['cliente', 'fallecido', 'convenio'])
             ->where('estado_expediente', '!=', 'ANULADO_INACTIVO')
@@ -279,7 +343,7 @@ class FinanzaController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('finanzas.convenios', compact('convenios', 'expedientesConvenio'));
+        return view('finanzas.convenios', compact('convenios', 'conveniosFiltro', 'expedientesConvenio'));
     }
 
     public function storeConvenio(Request $request): RedirectResponse

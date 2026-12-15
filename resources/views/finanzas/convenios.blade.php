@@ -119,6 +119,7 @@
                     @endforeach
                 </tbody>
             </table>
+            <div class="p-4 border-t border-slate-100">{{ $convenios->links() }}</div>
         </div>
     </div>
 
@@ -131,7 +132,7 @@
                 <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Folio, fallecido, cliente o RUT..." class="rounded-xl border-slate-300 text-xs w-56">
                 <select name="convenio_id" class="rounded-xl border-slate-300 text-xs">
                     <option value="">Todos los convenios</option>
-                    @foreach($convenios as $conv)
+                    @foreach($conveniosFiltro as $conv)
                         <option value="{{ $conv->getRouteKey() }}" {{ request('convenio_id') === $conv->getRouteKey() ? 'selected' : '' }}>{{ $conv->nombre }}</option>
                     @endforeach
                 </select>

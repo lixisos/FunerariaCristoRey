@@ -43,6 +43,7 @@ class OperacionesController extends Controller
                     ->orWhereBetween('fecha_cortejo', [$inicio, $fin])
                     ->orWhereBetween('fecha_retiro_carroza', [$inicio, $fin]);
             })
+            ->limit(1000)
             ->get();
 
         // Construir lista cronológica de todos los eventos operativos (Instalación, Velatorio, Misa, Funeral/Cremación, Retiro)
@@ -175,7 +176,7 @@ class OperacionesController extends Controller
             $query->doesntHave('expedientes');
         }
 
-        $clientes = $query->latest()->paginate(15)->withQueryString();
+        $clientes = $query->latest()->paginate(10)->withQueryString();
 
         return view('operaciones.clientes', compact('clientes'));
     }
@@ -251,7 +252,7 @@ class OperacionesController extends Controller
             $query->where(fn ($q) => $q->whereNull('rut')->orWhere('rut', ''));
         }
 
-        $fallecidos = $query->latest('fecha_fallecimiento')->paginate(15)->withQueryString();
+        $fallecidos = $query->latest('fecha_fallecimiento')->paginate(10)->withQueryString();
 
         return view('operaciones.fallecidos', compact('fallecidos'));
     }

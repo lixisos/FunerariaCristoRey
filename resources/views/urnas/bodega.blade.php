@@ -6,7 +6,7 @@
                 <p class="text-xs text-slate-500">Control de ingresos de proveedores (San Javier / Santiago), traspasos a Salón y salidas de inventario</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
-                <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 font-bold">Salón: {{ $totalSalon }}/24</span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 font-bold">Salón: {{ $totalSalon }}/{{ $capacidadSalon }}</span>
                 <span class="px-3 py-1.5 rounded-xl bg-indigo-100 text-indigo-900 font-bold">Taller: {{ $totalTaller }}</span>
             </div>
         </div>
@@ -33,7 +33,7 @@
                     <label class="font-semibold">Proveedor *</label>
                     <select name="proveedor" x-model="prov" class="w-full mt-1 rounded-xl border-slate-300">
                         <option value="SAN_JAVIER">San Javier (Flexible)</option>
-                        <option value="SANTIAGO">Santiago (Mín. 24)</option>
+                        <option value="SANTIAGO">Santiago (Mín. {{ $loteSantiago }})</option>
                     </select>
                 </div>
                 <div>
@@ -45,14 +45,14 @@
                 </div>
                 <div>
                     <label class="font-semibold">Cantidad *</label>
-                    <input type="number" name="cantidad" :value="prov === 'SANTIAGO' ? 24 : 4" min="1" required class="w-full mt-1 rounded-xl border-slate-300">
+                    <input type="number" name="cantidad" :value="prov === 'SANTIAGO' ? {{ $loteSantiago }} : 4" min="1" required class="w-full mt-1 rounded-xl border-slate-300">
                 </div>
                 <div>
                     <label class="font-semibold">N° Guía / Nota</label>
                     <input type="text" name="observacion" placeholder="Guía #..." class="w-full mt-1 rounded-xl border-slate-300">
                 </div>
                 <div x-show="prov === 'SANTIAGO'" x-cloak class="sm:col-span-2 p-2 rounded-xl bg-amber-50 text-amber-900 font-semibold text-[11px]">
-                    ⚠️ Fábrica Santiago exige camión completo (mínimo 24 unidades).
+                    ⚠️ Fábrica Santiago exige lote mínimo de {{ $loteSantiago }} unidades.
                 </div>
                 <div class="sm:col-span-2 flex justify-end pt-1">
                     <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
@@ -79,9 +79,9 @@
                 </div>
                 <div>
                     <label class="font-semibold">Cantidad a Exhibir en Salón *</label>
-                    <input type="number" name="cantidad" value="1" min="1" max="24" required class="w-full mt-1 rounded-xl border-slate-300">
+                    <input type="number" name="cantidad" value="1" min="1" max="{{ $capacidadSalon }}" required class="w-full mt-1 rounded-xl border-slate-300">
                 </div>
-                <p class="text-[11px] text-slate-500">Cupo disponible en Salón Calle Blanco: <strong>{{ max(0, 24 - $totalSalon) }} unidad(es)</strong>.</p>
+                <p class="text-[11px] text-slate-500">Cupo disponible en Salón Calle Blanco: <strong>{{ max(0, $capacidadSalon - $totalSalon) }} unidad(es)</strong>.</p>
                 <div class="pt-1">
                     <button type="submit" class="w-full py-2 bg-violet-700 hover:bg-violet-800 text-white font-bold rounded-xl">
                         Traspasar a Salón
@@ -145,6 +145,13 @@
             <option value="REBAJA_VENTA" {{ request('tipo_movimiento') === 'REBAJA_VENTA' ? 'selected' : '' }}>Salida por Servicio Funerario</option>
             <option value="AJUSTE_INVENTARIO" {{ request('tipo_movimiento') === 'AJUSTE_INVENTARIO' ? 'selected' : '' }}>Ajuste / Reposición</option>
         </select>
+
+        <label class="text-slate-500">Desde
+            <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="ml-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
+        <label class="text-slate-500">Hasta
+            <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="ml-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
 
         <button type="submit" class="px-4 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar Kardex</button>
         <a href="{{ route('bodega.index') }}" class="px-4 py-2 bg-slate-200 rounded-xl font-semibold">Limpiar</a>

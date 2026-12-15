@@ -36,24 +36,26 @@ class VehiculoController extends Controller
             $vehQuery->where('estado_vehiculo', $request->estado_vehiculo);
         }
 
-        $vehiculos = $vehQuery->orderBy('patente')->paginate(6, ['*'], 'page_vehiculos')->withQueryString();
-        $vehiculosOperativos = Vehiculo::where('estado_vehiculo', '!=', 'MANTENCION')->orderBy('patente')->get();
+        $vehiculos = $vehQuery->orderBy('patente')->paginate(10, ['*'], 'page_vehiculos')->withQueryString();
+        $vehiculosOperativos = Vehiculo::where('estado_vehiculo', '!=', 'MANTENCION')->orderBy('patente')->limit(500)->get();
 
         $expedientesActivos = Expediente::with(['fallecido', 'vehiculo', 'chofer', 'ayudante'])
             ->whereIn('estado_expediente', ['ABIERTO', 'EN_PROCESO'])
             ->orderBy('fecha_cortejo')
-            ->paginate(8, ['*'], 'page_servicios')
+            ->paginate(10, ['*'], 'page_servicios')
             ->withQueryString();
 
         $personalActivo = User::with('rol')
             ->where('estado_usuario', 'HABILITADO')
             ->where('en_vacaciones', false)
             ->orderBy('name')
+            ->limit(500)
             ->get();
 
         $personalAusente = User::with('rol')
             ->where('en_vacaciones', true)
             ->orderBy('name')
+            ->limit(500)
             ->get();
 
         return view('vehiculos.index', compact(

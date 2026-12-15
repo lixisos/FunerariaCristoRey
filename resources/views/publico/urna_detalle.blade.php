@@ -45,8 +45,14 @@
                         {{ $urna->codigo_sku }}
                     </span>
                     <template x-if="fotos.length > 1">
-                        <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold">
-                            Foto <span x-text="activa + 1"></span> de <span x-text="fotos.length"></span>
+                        <div>
+                            <button type="button" @click="activa = (activa + fotos.length - 1) % fotos.length" aria-label="Ver fotografía anterior"
+                                    class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white text-xl font-bold">‹</button>
+                            <button type="button" @click="activa = (activa + 1) % fotos.length" aria-label="Ver fotografía siguiente"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white text-xl font-bold">›</button>
+                            <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold">
+                                Foto <span x-text="activa + 1"></span> de <span x-text="fotos.length"></span>
+                            </div>
                         </div>
                     </template>
                 </div>
@@ -118,14 +124,10 @@
                     </div>
                 </div>
 
-                <!-- Botón WhatsApp Directo -->
-                <div class="space-y-2 pt-2">
-                    <a href="https://wa.me/56912345678?text={{ urlencode("Hola Funeraria Cristo Rey, me interesa la urna {$urna->modelo} (SKU: {$urna->codigo_sku}) valor $" . number_format($urna->precio_venta, 0, ',', '.') . ". ¿Podrían orientarme?") }}"
-                       target="_blank"
-                       class="block w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold text-center shadow-lg transition">
-                        📲 Consultar o Solicitar por WhatsApp
-                    </a>
-                    <p class="text-[11px] text-center text-slate-400">Atención continua 24/7 en Temuco y La Araucanía</p>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p class="text-[11px] uppercase tracking-wide text-slate-500 font-bold">Atención institucional de turno 24/7</p>
+                    <a href="tel:{{ $telefonoWhatsAppDigitos }}" class="text-lg font-extrabold text-indigo-950 hover:underline">{{ $telefonoWhatsApp }}</a>
+                    <p class="text-xs text-slate-600">Disponibilidad inmediata sujeta al stock indicado en esta ficha. Puede compartir este enlace público dentro de su conversación activa.</p>
                 </div>
             </div>
         </div>

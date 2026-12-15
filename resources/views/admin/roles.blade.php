@@ -48,6 +48,7 @@
             </div>
         @endforeach
     </div>
+    <div>{{ $roles->links() }}</div>
 
     <!-- 2. Reasignación Directa de Privilegios por Usuario -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto">
@@ -97,6 +98,7 @@
                 @endforeach
             </tbody>
         </table>
+        <div class="p-4 border-t border-slate-100">{{ $usuarios->links() }}</div>
     </div>
 
     <!-- 3. Matriz de Permisos por Módulo -->

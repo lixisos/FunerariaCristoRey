@@ -37,7 +37,7 @@
 
         <!-- Filtros de Moderación -->
         <form method="GET" action="{{ route('condolencias.admin') }}" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Remitente, mensaje, folio o fallecido..." class="sm:col-span-4 rounded-xl border-slate-300">
+            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Remitente, mensaje, folio o fallecido..." class="sm:col-span-3 rounded-xl border-slate-300">
 
             <select name="expediente_id" class="sm:col-span-3 rounded-xl border-slate-300">
                 <option value="">Todos los servicios</option>
@@ -46,15 +46,22 @@
                 @endforeach
             </select>
 
-            <select name="estado" class="sm:col-span-3 rounded-xl border-slate-300">
+            <select name="estado" class="sm:col-span-2 rounded-xl border-slate-300">
                 <option value="">Todos los estados</option>
                 <option value="visible" {{ request('estado') === 'visible' ? 'selected' : '' }}>Visibles (Aprobados)</option>
                 <option value="oculto" {{ request('estado') === 'oculto' ? 'selected' : '' }}>Ocultos</option>
             </select>
 
-            <div class="sm:col-span-2 flex gap-2">
+            <label class="sm:col-span-2 text-slate-500">Desde
+                <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+            </label>
+            <label class="sm:col-span-2 text-slate-500">Hasta
+                <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+            </label>
+
+            <div class="sm:col-span-12 flex justify-end gap-2">
                 <button type="submit" class="flex-1 px-4 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>
-                @if(request('buscar') || request('expediente_id') || request('estado'))
+                @if(request('buscar') || request('expediente_id') || request('estado') || request('fecha_desde') || request('fecha_hasta'))
                     <a href="{{ route('condolencias.admin') }}" class="px-3 py-2 bg-slate-200 rounded-xl font-semibold flex items-center">Limpiar</a>
                 @endif
             </div>

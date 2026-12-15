@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BitacoraAuditoria;
+use App\Models\ConfiguracionSistema;
 use App\Models\Expediente;
 use App\Models\MovimientoInventario;
 use App\Models\Urna;
@@ -10,6 +11,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class UrnaController extends Controller
 {
@@ -48,12 +50,17 @@ class UrnaController extends Controller
             $query->where('reservada_en_vida', true);
         }
 
-        $urnas = $query->orderBy('modelo')->paginate(8)->withQueryString();
+        $urnas = $query->orderBy('modelo')->paginate(10)->withQueryString();
 
-        // Alertas de stock bajo (<= 2 unidades totales)
+        $configuracion = ConfiguracionSistema::valoresConPredeterminados();
+        $capacidadSalon = (int) $configuracion['capacidad_salon'];
+        $loteSantiago = (int) $configuracion['lote_santiago'];
+        $umbralStockCritico = (int) $configuracion['umbral_stock_critico'];
+
         $alertasStock = Urna::where('estado_urna', 'HABILITADO')
-            ->whereRaw('(stock_salon + stock_taller) <= 2')
+            ->whereRaw('(stock_salon + stock_taller) <= ?', [$umbralStockCritico])
             ->orderByRaw('(stock_salon + stock_taller) asc')
+            ->limit(50)
             ->get();
 
         $stockTotales = DB::table('urnas')
@@ -69,6 +76,9 @@ class UrnaController extends Controller
             'urnas',
             'vista',
             'alertasStock',
+            'capacidadSalon',
+            'loteSantiago',
+            'umbralStockCritico',
             'totalSalon',
             'totalTaller'
         ));
@@ -76,7 +86,14 @@ class UrnaController extends Controller
 
     public function bodega(Request $request)
     {
-        $urnas = Urna::where('estado_urna', 'HABILITADO')->orderBy('modelo')->get();
+        $fechas = $request->validate([
+            'fecha_desde' => 'nullable|date_format:Y-m-d',
+            'fecha_hasta' => 'nullable|date_format:Y-m-d|after_or_equal:fecha_desde',
+        ]);
+        $configuracion = ConfiguracionSistema::valoresConPredeterminados();
+        $capacidadSalon = (int) $configuracion['capacidad_salon'];
+        $loteSantiago = (int) $configuracion['lote_santiago'];
+        $urnas = Urna::where('estado_urna', 'HABILITADO')->orderBy('modelo')->limit(500)->get();
 
         $movQuery = MovimientoInventario::with(['urna', 'registradoPor']);
 
@@ -94,14 +111,29 @@ class UrnaController extends Controller
             $movQuery->where('tipo_movimiento', $request->tipo_movimiento);
         }
 
-        $movimientos = $movQuery->latest()->paginate(20)->withQueryString();
+        if (! empty($fechas['fecha_desde'])) {
+            $movQuery->whereDate('created_at', '>=', $fechas['fecha_desde']);
+        }
 
-        $totalSalon = $urnas->sum('stock_salon');
-        $totalTaller = $urnas->sum('stock_taller');
+        if (! empty($fechas['fecha_hasta'])) {
+            $movQuery->whereDate('created_at', '<=', $fechas['fecha_hasta']);
+        }
+
+        $movimientos = $movQuery->latest()->paginate(10)->withQueryString();
+
+        $stockTotales = DB::table('urnas')
+            ->whereNull('deleted_at')
+            ->where('estado_urna', 'HABILITADO')
+            ->selectRaw('COALESCE(SUM(stock_salon), 0) AS salon, COALESCE(SUM(stock_taller), 0) AS taller')
+            ->first();
+        $totalSalon = (int) ($stockTotales->salon ?? 0);
+        $totalTaller = (int) ($stockTotales->taller ?? 0);
 
         return view('urnas.bodega', compact(
             'urnas',
             'movimientos',
+            'capacidadSalon',
+            'loteSantiago',
             'totalSalon',
             'totalTaller'
         ));
@@ -109,6 +141,7 @@ class UrnaController extends Controller
 
     public function store(Request $request)
     {
+        $capacidadSalon = (int) ConfiguracionSistema::valor('capacidad_salon');
         $data = $request->validate([
             'codigo_sku' => 'required|string|max:30|unique:urnas,codigo_sku',
             'modelo' => 'required|string|max:120',
@@ -121,19 +154,20 @@ class UrnaController extends Controller
             'alto_cm' => 'required|integer|min:20|max:100',
             'precio_compra' => 'nullable|integer|min:0',
             'precio_venta' => 'required|integer|min:0',
-            'stock_salon' => 'required|integer|min:0|max:24',
+            'stock_salon' => 'required|integer|min:0|max:'.$capacidadSalon,
             'stock_taller' => 'required|integer|min:0|max:60',
             'proveedor_origen' => 'required|in:SAN_JAVIER,SANTIAGO',
             'reservada_en_vida' => 'nullable|boolean',
             'rut_reserva_vida' => 'nullable|string|max:15',
             'nombre_reserva_vida' => 'nullable|string|max:120',
             'foto' => 'nullable|image|max:4096',
+            'fotos_galeria' => 'nullable|array',
             'fotos_galeria.*' => 'nullable|image|max:4096',
         ]);
 
         $salonActual = Urna::where('estado_urna', 'HABILITADO')->sum('stock_salon');
-        if (($salonActual + (int) $data['stock_salon']) > 24) {
-            return back()->withInput()->with('error', 'Capacidad máxima de Salón Calle Blanco excedida (máximo 24 urnas en exhibición).');
+        if (($salonActual + (int) $data['stock_salon']) > $capacidadSalon) {
+            return back()->withInput()->with('error', "Capacidad máxima del Salón Calle Blanco excedida (máximo {$capacidadSalon} urnas en exhibición).");
         }
 
         $fotoUrl = null;
@@ -195,6 +229,7 @@ class UrnaController extends Controller
 
     public function update(Request $request, Urna $urna)
     {
+        $capacidadSalon = (int) ConfiguracionSistema::valor('capacidad_salon');
         $data = $request->validate([
             'codigo_sku' => 'required|string|max:30|unique:urnas,codigo_sku,'.$urna->id,
             'modelo' => 'required|string|max:120',
@@ -207,13 +242,14 @@ class UrnaController extends Controller
             'alto_cm' => 'required|integer|min:20|max:100',
             'precio_compra' => 'nullable|integer|min:0',
             'precio_venta' => 'required|integer|min:0',
-            'stock_salon' => 'required|integer|min:0|max:24',
+            'stock_salon' => 'required|integer|min:0|max:'.$capacidadSalon,
             'stock_taller' => 'required|integer|min:0|max:60',
             'proveedor_origen' => 'required|in:SAN_JAVIER,SANTIAGO',
             'reservada_en_vida' => 'nullable|boolean',
             'rut_reserva_vida' => 'nullable|string|max:15',
             'nombre_reserva_vida' => 'nullable|string|max:120',
             'foto' => 'nullable|image|max:4096',
+            'fotos_galeria' => 'nullable|array',
             'fotos_galeria.*' => 'nullable|image|max:4096',
             'eliminar_fotos' => 'nullable|array',
         ]);
@@ -222,8 +258,8 @@ class UrnaController extends Controller
             ->where('id', '!=', $urna->id)
             ->sum('stock_salon');
 
-        if (($salonOtros + (int) $data['stock_salon']) > 24) {
-            return back()->with('error', 'Capacidad máxima de Salón Calle Blanco excedida (máximo 24 urnas en exhibición).');
+        if (($salonOtros + (int) $data['stock_salon']) > $capacidadSalon) {
+            return back()->with('error', "Capacidad máxima del Salón Calle Blanco excedida (máximo {$capacidadSalon} urnas en exhibición).");
         }
 
         $fotoPrincipal = $urna->foto_s3_url;
@@ -275,6 +311,7 @@ class UrnaController extends Controller
 
     public function traspasarSalon(Request $request, Urna $urna)
     {
+        $capacidadSalon = (int) ConfiguracionSistema::valor('capacidad_salon');
         $request->validate(['cantidad' => 'required|integer|min:1']);
         $cantidad = (int) $request->cantidad;
 
@@ -283,8 +320,8 @@ class UrnaController extends Controller
         }
 
         $salonActual = Urna::where('estado_urna', 'HABILITADO')->sum('stock_salon');
-        if (($salonActual + $cantidad) > 24) {
-            return back()->with('error', 'Capacidad máxima de Salón Calle Blanco excedida (máximo 24 urnas en exhibición).');
+        if (($salonActual + $cantidad) > $capacidadSalon) {
+            return back()->with('error', "Capacidad máxima del Salón Calle Blanco excedida (máximo {$capacidadSalon} urnas en exhibición).");
         }
 
         DB::transaction(function () use ($urna, $cantidad) {
@@ -307,6 +344,9 @@ class UrnaController extends Controller
 
     public function reponerProveedor(Request $request, Urna $urna)
     {
+        $configuracion = ConfiguracionSistema::valoresConPredeterminados();
+        $capacidadSalon = (int) $configuracion['capacidad_salon'];
+        $loteSantiago = (int) $configuracion['lote_santiago'];
         $request->validate([
             'cantidad' => 'required|integer|min:1',
             'destino' => 'required|in:TALLER,SALON',
@@ -317,14 +357,14 @@ class UrnaController extends Controller
         $cantidad = (int) $request->cantidad;
         $proveedor = $request->proveedor ?? $urna->proveedor_origen;
 
-        if ($proveedor === 'SANTIAGO' && $cantidad < 24) {
-            return back()->with('error', 'Regla de Proveedor: La fábrica de Santiago exige pedidos por camión completo (mínimo 24 urnas).');
+        if ($proveedor === 'SANTIAGO' && $cantidad < $loteSantiago) {
+            return back()->with('error', "Regla de Proveedor: la fábrica de Santiago exige un lote mínimo de {$loteSantiago} urnas.");
         }
 
         if ($request->destino === 'SALON') {
             $salonActual = Urna::where('estado_urna', 'HABILITADO')->sum('stock_salon');
-            if (($salonActual + $cantidad) > 24) {
-                return back()->with('error', 'Capacidad máxima de Salón Calle Blanco excedida (máximo 24 urnas).');
+            if (($salonActual + $cantidad) > $capacidadSalon) {
+                return back()->with('error', "Capacidad máxima del Salón Calle Blanco excedida (máximo {$capacidadSalon} urnas).");
             }
         }
 
@@ -399,7 +439,23 @@ class UrnaController extends Controller
             'usuario_id' => Auth::id(),
         ]);
 
-        $pdf = Pdf::loadView('pdf.hoja_medidas', compact('urna'));
+        $fotoBase64 = null;
+        $fotoPath = parse_url((string) $urna->foto_s3_url, PHP_URL_PATH);
+
+        if (is_string($fotoPath)) {
+            $relativePath = preg_replace('#^/?(?:storage/)?#', '', $fotoPath);
+            if (is_string($relativePath) && str_starts_with($relativePath, 'urnas/') && ! str_contains($relativePath, '..')) {
+                $disk = Storage::disk('public');
+                if ($disk->exists($relativePath)) {
+                    $mimeType = $disk->mimeType($relativePath);
+                    if (in_array($mimeType, ['image/jpeg', 'image/png', 'image/gif'], true)) {
+                        $fotoBase64 = 'data:'.$mimeType.';base64,'.base64_encode($disk->get($relativePath));
+                    }
+                }
+            }
+        }
+
+        $pdf = Pdf::loadView('pdf.hoja_medidas', compact('urna', 'fotoBase64'));
 
         return $pdf->stream("Hoja_Medidas_{$urna->codigo_sku}.pdf");
     }

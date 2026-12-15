@@ -8,7 +8,7 @@
 
     <!-- Filtros -->
     <form method="GET" action="{{ route('bitacora.index') }}" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-        <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Folio, ID registro o texto..." class="sm:col-span-3 rounded-xl border-slate-300">
+        <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Folio, ID registro o texto..." class="sm:col-span-2 rounded-xl border-slate-300">
 
         <select name="usuario_id" class="sm:col-span-2 rounded-xl border-slate-300">
             <option value="">Todos los usuarios</option>
@@ -45,11 +45,16 @@
             <option value="roles" {{ request('tabla') === 'roles' ? 'selected' : '' }}>Roles</option>
         </select>
 
-        <input type="date" name="fecha" value="{{ request('fecha') }}" class="sm:col-span-1 rounded-xl border-slate-300">
+        <label class="sm:col-span-2 text-slate-500">Desde
+            <input type="date" name="fecha_desde" value="{{ request('fecha_desde') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
+        <label class="sm:col-span-2 text-slate-500">Hasta
+            <input type="date" name="fecha_hasta" value="{{ request('fecha_hasta') }}" class="w-full mt-1 rounded-xl border-slate-300 text-slate-800">
+        </label>
 
-        <div class="sm:col-span-2 flex gap-2">
+        <div class="sm:col-span-12 flex justify-end gap-2">
             <button type="submit" class="flex-1 px-3 py-2 bg-[#34287d] text-white font-bold rounded-xl">Filtrar</button>
-            @if(request()->anyFilled(['buscar', 'usuario_id', 'accion', 'tabla', 'fecha']))
+            @if(request()->anyFilled(['buscar', 'usuario_id', 'accion', 'tabla', 'fecha', 'fecha_desde', 'fecha_hasta']))
                 <a href="{{ route('bitacora.index') }}" class="px-3 py-2 bg-slate-200 rounded-xl font-semibold flex items-center">Limpiar</a>
             @endif
         </div>
